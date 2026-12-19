@@ -1,0 +1,76 @@
+// Mission 4, LONG FERRY: take off from Vermilion Field with too little fuel for comfort and ferry
+// the plane to Saltpan Strip, 7 km north across the gorge, and land it there. Full power drinks the
+// tanks; the cruise must be flown lean. The landing is scored: touchdown rate, centre line, zone.
+import { getAirfield, runwayWorld } from '../world/airfields.js';
+import { GEAR_HEIGHT } from '../aircraft/landing-gear.js';
+import { scoreLanding } from '../flight/landing-score.js';
+import { approachGuide } from '../flight/autopilot.js';
+import { runwayUnder } from '../flight/ground-contact.js';
+
+export const longFerry = {
+  id: 'long-ferry',
+  name: 'LONG FERRY',
+  place: 'SALTPAN STRIP',
+  atmosphere: 'afternoon',
+  goal: 'FERRY AND LANDING',
+  objective: 'Fly to Saltpan Strip and land',
+  targetField: 'saltpan',
+  targetLabel: 'SALTPAN',
+  briefing: [
+    'Deliver the plane to Saltpan Strip, 7 km north.',
+    'Tanks hold 52 L: climb at full power, then cruise at',
+    '55-65 % throttle. Join the approach from the north,',
+    'gear down, flaps 2, follow the glideslope and land.',
+  ],
+  start() {
+    const field = getAirfield('vermilion');
+    const [x, z] = runwayWorld(field, -field.length / 2 + 40, 0);
+    return { x, y: field.elevation + GEAR_HEIGHT, z, heading: field.heading, speed: 0, onGround: true, gearDown: true, flaps: 1, throttle: 0, fuel: 52 };
+  },
+  setup() {
+    return { field: getAirfield('saltpan'), airborne: false, landing: null };
+  },
+  update(state, ctx) {
+    const plane = ctx.plane;
+    if (ctx.events.includes('liftoff')) {
+      state.airborne = true;
+      ctx.message('AIRBORNE: GEAR UP, CLIMB TO 2,500 FT', 'info');
+    }
+    if (ctx.events.includes('touchdown') && state.airborne) {
+      const record = plane.lastTouchdown;
+      if (record.field && record.field.id === 'saltpan') {
+        state.landing = scoreLanding(record);
+        ctx.message(`TOUCHDOWN ${Math.round(record.fpm)} FPM · GRADE ${state.landing.grade}`, state.landing.points >= 50 ? 'good' : 'warn');
+      } else ctx.message('TOUCHDOWN AWAY FROM SALTPAN', 'warn');
+    }
+    if (ctx.events.includes('stopped') && state.airborne) {
+      const under = runwayUnder(plane.position[0], plane.position[2]);
+      if (under && under.field.id === 'saltpan' && state.landing) ctx.finish('success', `DELIVERED TO SALTPAN · LANDING ${state.landing.grade}`);
+      else ctx.finish('failed', under ? `LANDED AT ${under.field.name}, NOT SALTPAN` : 'STOPPED OFF AIRPORT');
+    }
+    if (ctx.elapsed > 600) ctx.finish('failed', 'OUT OF TIME');
+  },
+  hud(state, plane) {
+    const field = state.field;
+    const guide = approachGuide(field, plane.position[0], plane.position[2]);
+    const [tx, tz] = runwayWorld(field, -field.length / 2, 0);
+    const d = Math.hypot(tx - plane.position[0], tz - plane.position[2]);
+    return {
+      counter: state.airborne ? 'LEG 2 / 2' : 'LEG 1 / 2',
+      objectiveLine: `SALTPAN THRESHOLD ${(d / 1000).toFixed(1)} KM · RWY ${String(Math.round(((field.heading * 57.3 + 360) % 360) / 10)).padStart(2, '0')}`,
+      target: [tx, field.elevation + 30, tz],
+      approachField: field,
+      approach: guide,
+      progress: [state.airborne ? 'pass' : null, state.landing ? 'pass' : null],
+    };
+  },
+  draws() {
+    return [];
+  },
+  score(state, plane) {
+    const landing = state.landing;
+    const lines = landing ? landing.items.map((item) => [item.label, `${item.value}  ${item.points}/${item.max}`]) : [['LANDING', 'NONE AT SALTPAN']];
+    lines.push(['FUEL LEFT', `${Math.round(plane.fuel)} L`]);
+    return { points: (landing ? landing.points * 5 : 0) + Math.round(plane.fuel * 4), lines, landing };
+  },
+};

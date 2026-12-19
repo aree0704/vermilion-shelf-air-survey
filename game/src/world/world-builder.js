@@ -1,0 +1,51 @@
+// Builds the whole shelf for a seed once: heightmap, terrain and skirt, river, strips with their
+// lights and buildings, spires and scrub, plus the shared meshes missions draw (rings, crates,
+// canopies, drop zones).
+import { createHeightmap } from './terrain-heightmap.js';
+import { buildTerrainMesh, buildSkirtMesh } from './terrain-mesh.js';
+import { buildWaterMesh } from './water.js';
+import { buildRunwayMeshes } from './runway-mesh.js';
+import { buildPapiMesh } from './papi-lights.js';
+import { buildAirfieldBuildingMesh, buildWindsockMesh } from './airfield-buildings.js';
+import { buildSpireMesh } from './rock-spires.js';
+import { buildScrubMesh } from './scrub-trees.js';
+import { buildRingMesh } from './target-ring.js';
+import { buildCrateMesh, buildCanopyMesh } from './cargo-crate.js';
+import { buildDropZoneMesh } from './drop-zone.js';
+import { getCamp } from './camps.js';
+import { buildAircraftMeshes } from '../aircraft/aircraft-mesh.js';
+import { buildShadowMesh } from '../aircraft/aircraft-shadow.js';
+
+export function buildWorld(gl, seed) {
+  const heightmap = createHeightmap(seed, 'mesa');
+  const runways = buildRunwayMeshes(gl);
+  const spires = buildSpireMesh(gl, heightmap, seed);
+  const dropZones = new Map();
+  const world = {
+    seed,
+    heightmap,
+    terrain: buildTerrainMesh(gl, heightmap),
+    skirt: buildSkirtMesh(gl, heightmap),
+    water: buildWaterMesh(gl, heightmap),
+    runway: runways.surface,
+    runwayLights: runways.lights,
+    papi: buildPapiMesh(gl),
+    buildings: buildAirfieldBuildingMesh(gl),
+    windsock: buildWindsockMesh(gl),
+    spires: spires.mesh,
+    spireList: spires.spires,
+    scrub: buildScrubMesh(gl, heightmap, seed),
+    aircraft: buildAircraftMeshes(gl, 'survey'),
+    shadow: buildShadowMesh(gl),
+    assets: {
+      ring: buildRingMesh(gl),
+      crate: buildCrateMesh(gl),
+      canopy: buildCanopyMesh(gl),
+      dropZone(id) {
+        if (!dropZones.has(id)) dropZones.set(id, buildDropZoneMesh(gl, getCamp(id), heightmap));
+        return dropZones.get(id);
+      },
+    },
+  };
+  return world;
+}

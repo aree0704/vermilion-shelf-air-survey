@@ -5,7 +5,7 @@ import { directionOfHeading } from '../core/math3d.js';
 export const AIRFIELDS = [
   { id: 'vermilion', name: 'VERMILION FIELD', x: 2700, z: 2300, heading: 0, length: 1100, width: 32, surface: 'asphalt', lights: true },
   { id: 'kettle', name: 'KETTLE MESA STRIP', x: -2900, z: -1600, heading: 1.05, length: 560, width: 22, surface: 'gravel', lights: true },
-  { id: 'saltpan', name: 'SALTPAN STRIP', x: 3300, z: -4200, heading: 3.6, length: 800, width: 26, surface: 'salt', lights: true },
+  { id: 'saltpan', name: 'SALTPAN STRIP', x: 3300, z: -4200, heading: 3.6, length: 800, width: 28, surface: 'asphalt', lights: true },
 ];
 
 export function getAirfield(id) {

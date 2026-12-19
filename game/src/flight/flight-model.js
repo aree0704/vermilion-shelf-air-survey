@@ -131,7 +131,7 @@ export function stepFlight(plane, controls, world, dt) {
   // The trim speed lags the airspeed, so a dive (faster than trimmed) pulls the nose back up
   // and a climb bleeding speed lowers it: the speed stability of a real trimmed aircraft.
   plane.trimSpeed = plane.trimSpeed === undefined ? airspeed : plane.trimSpeed + (airspeed - plane.trimSpeed) * Math.min(1, dt / 12);
-  if (airspeed > 2) {
+  if (airspeed > 2 && !plane.onGround) {
     const loadFactor = Math.min(1 / Math.max(Math.cos(bank), 0.4), 1.5);
     const trim = plane.onGround ? 0 : trimAlpha(mass, Math.max(plane.trimSpeed, 20), density, flaps, loadFactor);
     const airDir = scale(air, 1 / airspeed);

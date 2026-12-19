@@ -6,6 +6,7 @@ import { clamp, smoothstep, lerp } from '../core/math3d.js';
 import { fbm, ridged, valueNoise } from '../core/random.js';
 import { CANYON, canyonCenterX } from './canyon-path.js';
 import { AIRFIELDS, runwayLocal } from './airfields.js';
+import { CAMPS } from './camps.js';
 
 export const TERRAIN_SIZE = 10240;
 export const TERRAIN_CELLS = 256;
@@ -75,16 +76,27 @@ function padHeight(x, z, raw, pads) {
   return h;
 }
 
+/** Camp pads: round levelled clearings that blend back into the rock. */
+function campHeight(x, z, raw, camps) {
+  let h = raw;
+  for (const camp of camps) {
+    const d = Math.hypot(x - camp.x, z - camp.z);
+    if (d < camp.radius + 200) h = lerp(camp.elevation, h, smoothstep(camp.radius, camp.radius + 200, d));
+  }
+  return h;
+}
+
 export function createHeightmap(seed, look) {
   const pads = AIRFIELDS.map((field) => ({ field, elevation: Math.max(rawHeight(field.x, field.z, seed, look), (LOOKS[look] || LOOKS.mesa).waterLevel + 25) }));
   for (const pad of pads) pad.field.elevation = pad.elevation;
+  for (const camp of CAMPS) camp.elevation = Math.max(rawHeight(camp.x, camp.z, seed, look), (LOOKS[look] || LOOKS.mesa).waterLevel + 40);
   const n = TERRAIN_CELLS + 1;
   const heights = new Float32Array(n * n);
   for (let j = 0; j < n; j += 1) {
     for (let i = 0; i < n; i += 1) {
       const x = -HALF + i * CELL;
       const z = -HALF + j * CELL;
-      heights[j * n + i] = padHeight(x, z, rawHeight(x, z, seed, look), pads);
+      heights[j * n + i] = padHeight(x, z, campHeight(x, z, rawHeight(x, z, seed, look), CAMPS), pads);
     }
   }
   const shape = LOOKS[look] || LOOKS.mesa;

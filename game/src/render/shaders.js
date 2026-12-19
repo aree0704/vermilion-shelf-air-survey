@@ -50,7 +50,7 @@ void main() {
     float h = bandNoise(vWorld.xz);
     float hx = bandNoise(vWorld.xz + vec2(e, 0.0));
     float hz = bandNoise(vWorld.xz + vec2(0.0, e));
-    n = normalize(vec3(-(hx - h) * 0.9, 1.0, -(hz - h) * 0.9));
+    n = normalize(vec3(-(hx - h) * 0.35, 1.0, -(hz - h) * 0.35));
   }
   vec3 toCam = uCamera - vWorld;
   float dist = length(toCam);

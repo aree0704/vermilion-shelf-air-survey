@@ -1,0 +1,32 @@
+// Headless sortie test: runs the LONG FERRY final approach through the real flight session (the
+// same code the game and the debrief screenshot use) and traces the touchdown and rollout.
+import { createFlightSession, stepSession } from '../game/src/session/flight-session.js';
+import { missionById } from '../game/src/missions/mission-catalog.js';
+import { approachControls, finalApproachPoint } from '../game/src/flight/autopilot.js';
+import { getAirfield, runwayLocal } from '../game/src/world/airfields.js';
+import { createHeightmap } from '../game/src/world/terrain-heightmap.js';
+import { cross, normalize } from '../game/src/core/math3d.js';
+import { STEP } from '../game/src/core/config.js';
+
+const heightmap = createHeightmap(Number(process.argv[2] || 7), 'mesa');
+const session = createFlightSession(missionById('long-ferry'), { heightmap });
+const field = getAirfield('saltpan');
+const plane = session.plane;
+const p = finalApproachPoint(field, 1800);
+session.state.airborne = true;
+plane.position = [p.x, p.y, p.z];
+plane.forward = normalize([p.forward[0], -0.03, p.forward[2]]);
+plane.right = normalize(cross(plane.forward, [0, 1, 0]));
+plane.up = cross(plane.right, plane.forward);
+plane.velocity = [p.forward[0] * 33, -2, p.forward[2] * 33];
+Object.assign(plane, { onGround: false, gearDown: true, gearPosition: 1, flaps: 2, throttle: 0.38 });
+let wasGround = false;
+for (let i = 0; i < 60 * 150 && !session.outcome; i += 1) {
+  const c = approachControls(plane, field, plane.heightAboveGround);
+  const events = stepSession(session, c, STEP);
+  const local = runwayLocal(field, plane.position[0], plane.position[2]);
+  if (events.length) console.log(`t=${session.elapsed.toFixed(1)} events=${events.join(',')} along=${local.along.toFixed(0)} across=${local.across.toFixed(1)}`);
+  if (plane.onGround && (i % 60 === 0 || !wasGround)) console.log(`  ground t=${session.elapsed.toFixed(1)} spd=${plane.airspeed.toFixed(1)} along=${local.along.toFixed(0)} across=${local.across.toFixed(1)} brakes=${plane.brakes} thr=${plane.throttle.toFixed(2)} yaw=${c.yaw.toFixed(2)}`);
+  wasGround = plane.onGround;
+}
+console.log('outcome', session.outcome && session.outcome.result, session.outcome && session.outcome.reason);

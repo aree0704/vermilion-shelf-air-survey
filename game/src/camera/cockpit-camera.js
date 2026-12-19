@@ -6,7 +6,8 @@ export const PILOT_EYE = [-0.28, 0.82, -1.25];
 
 export function cockpitCamera(plane, look) {
   const eye = add(add(add(plane.position, scale(plane.right, PILOT_EYE[0])), scale(plane.up, PILOT_EYE[1])), scale(plane.forward, -PILOT_EYE[2]));
-  let forward = plane.forward;
+  // The pilot looks a few degrees down over the cowling, where the runway sits on final.
+  let forward = rotateAround(plane.forward, plane.right, -0.1);
   if (look && (look.yaw || look.pitch)) {
     forward = rotateAround(forward, plane.up, -look.yaw);
     forward = rotateAround(forward, plane.right, look.pitch);

@@ -115,7 +115,12 @@ async function main() {
       const started = Date.now();
       await page.send('Page.navigate', { url: `http://127.0.0.1:${HTTP_PORT}/${shot.query}` });
       await sleep(300);
-      await waitFor(() => evaluate('window.__shotReady === true'), 120000, shot.name);
+      try {
+        await waitFor(() => evaluate('window.__shotReady === true'), 120000, shot.name);
+      } catch (error) {
+        for (const p of problems) console.log('  ' + p);
+        throw error;
+      }
       let quality = 88;
       let data;
       for (;;) {

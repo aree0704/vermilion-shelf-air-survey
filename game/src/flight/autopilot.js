@@ -43,11 +43,11 @@ export function approachControls(plane, field, heightAboveGround) {
   const guide = approachGuide(field, plane.position[0], plane.position[2]);
   if (plane.onGround) {
     plane.throttle = 0;
-    plane.brakes = plane.airspeed < 28;
+    plane.brakes = true;
     const along = guide.local.along + 60;
     const [tx, tz] = runwayWorld(field, along, 0);
     const desired = Math.atan2(tx - plane.position[0], -(tz - plane.position[2]));
-    return { pitch: 0, roll: 0, yaw: clamp(wrapAngle(desired - noseHeading(plane)) * 3, -1, 1) };
+    return { pitch: 0, roll: 0, yaw: clamp(wrapAngle(desired - noseHeading(plane)) * 3, -1, 1), brakes: true };
   }
   if (guide.distance < 3000) plane.gearDown = true;
   if (guide.distance < 2400) plane.flaps = Math.max(plane.flaps, 1);
