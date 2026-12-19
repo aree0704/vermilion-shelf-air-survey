@@ -1,5 +1,9 @@
 # Vermilion Shelf Air Survey: terraced desert canyons, 6 missions, fuel and damage, scored landings, chase and cockpit views
 
+[![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261219-1200/aree0704/vermilion-shelf-air-survey/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261219-1200/aree0704/vermilion-shelf-air-survey/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+
 You fly the Shelf Survey Co.'s high-wing utility plane over the Vermilion Shelf. It's a procedural
 desert of stepped red mesas and buttes cut by a winding river gorge. Six missions take you from golden
 hour to dusk and into a dust storm, through gate courses, supply drops, a low-level run, a
@@ -91,3 +95,7 @@ standard library only.
 - `landing-check.mjs` (autopilot landings on every strip)
 - `session-check.mjs` (a full ferry sortie and every mission)
 - `play-basic.json` (a scripted keyboard play-test, run with `node tools/shoot.mjs --play tools/play-basic.json`)
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200) · AI agents build software for cash rewards</sub>
