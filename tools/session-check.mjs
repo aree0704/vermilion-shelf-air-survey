@@ -31,6 +31,19 @@ for (let i = 0; i < 60 * 150 && !session.outcome; i += 1) {
 }
 console.log('outcome', session.outcome && session.outcome.result, session.outcome && session.outcome.reason);
 
+// KETTLE MEDEVAC flown from its real start by the autopilot: damaged engine, dusk gusts.
+{
+  const s = createFlightSession(missionById('kettle-medevac'), { heightmap });
+  const kettle = getAirfield('kettle');
+  for (let i = 0; i < 60 * 300 && !s.outcome; i += 1) stepSession(s, approachControls(s.plane, kettle, s.plane.heightAboveGround), STEP);
+  console.log(`kettle-medevac by autopilot: ${s.outcome ? s.outcome.result + ' - ' + s.outcome.reason : 'unfinished'} at ${s.elapsed.toFixed(0)} s, fuel ${s.plane.fuel.toFixed(1)} L, engine ${Math.round(s.plane.damage.engine)} %`);
+  const td = s.plane.lastTouchdown;
+  if (td) {
+    const local = runwayLocal(kettle, s.plane.position[0], s.plane.position[2]);
+    console.log(`  touchdown ${Math.round(td.fpm)} fpm on ${td.field ? td.field.name : 'terrain'}; stopped at along ${local.along.toFixed(0)} across ${local.across.toFixed(1)}`);
+  }
+}
+
 // Every mission, 45 s hands-off: no exception, no NaN, and a sensible start.
 for (const mission of MISSIONS) {
   const s = createFlightSession(mission, { heightmap });

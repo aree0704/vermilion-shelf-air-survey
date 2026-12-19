@@ -37,7 +37,7 @@ export const supplyDrop = {
   start(world) {
     const camp = getCamp('butte-camp');
     void world;
-    return { x: camp.x + 2600, y: camp.elevation + 160, z: camp.z + 1400, heading: Math.atan2(-2600, 1400), speed: 50, gearDown: false, throttle: 0.55, fuel: 110, cargo: 3 };
+    return { x: camp.x + 2600, y: camp.elevation + 160, z: camp.z + 1400, heading: Math.atan2(-2600, 1400), speed: 44, gearDown: false, throttle: 0.42, fuel: 110, cargo: 3 };
   },
   setup() {
     const camp = getCamp('butte-camp');

@@ -25,8 +25,8 @@ export const kettleMedevac = {
   ],
   start() {
     const field = getAirfield('kettle');
-    const p = finalApproachPoint(field, 4200);
-    return { x: p.x - p.forward[2] * 900, y: p.y + 120, z: p.z + p.forward[0] * 900, heading: field.heading + 0.35, speed: 48, gearDown: false, throttle: 0.6, fuel: 30, damage: { engine: 45 } };
+    const p = finalApproachPoint(field, 2600);
+    return { x: p.x - p.forward[2] * 600, y: p.y + 90, z: p.z + p.forward[0] * 600, heading: field.heading - 0.3, speed: 46, gearDown: false, throttle: 0.6, fuel: 30, damage: { engine: 45 } };
   },
   setup() {
     return { field: getAirfield('kettle'), landing: null };

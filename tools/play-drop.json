@@ -1,0 +1,22 @@
+{
+  "query": "?seed=7",
+  "steps": [
+    { "wait": 1.0 },
+    { "keys": ["Enter"], "wait": 0.4 },
+    { "keys": ["Digit2"], "wait": 0.3 },
+    { "keys": ["Enter"], "wait": 1.0, "probe": true },
+    { "keys": ["ControlLeft"], "hold": 0.6, "wait": 6, "probe": true },
+    { "keys": ["Space"], "wait": 0.5 },
+    { "keys": ["Space"], "wait": 0.5 },
+    { "keys": ["Space"], "wait": 0.5 },
+    { "keys": ["Space"], "wait": 12, "probe": true, "shot": "drop.jpg" },
+    { "wait": 4, "probe": true },
+    { "keys": ["Enter"], "wait": 0.5 },
+    { "keys": ["Digit5"], "wait": 0.3 },
+    { "keys": ["Enter"], "wait": 3, "probe": true, "shot": "medevac.jpg" },
+    { "keys": ["KeyP"], "wait": 0.3 },
+    { "keys": ["Escape"], "wait": 0.5, "probe": true },
+    { "keys": ["Digit6"], "wait": 0.3 },
+    { "keys": ["Enter"], "wait": 3, "probe": true, "shot": "dust.jpg" }
+  ]
+}

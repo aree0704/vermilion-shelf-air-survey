@@ -60,14 +60,14 @@ function padHeight(x, z, raw, pads) {
     const outAcross = Math.max(0, Math.abs(local.across) - (pad.field.width / 2 + 70));
     const out = Math.hypot(outAlong, outAcross);
     if (out < 260) h = lerp(pad.elevation, h, smoothstep(0, 260, out));
-    // Approach corridors off both ends: rock is held below a 2.6 degree slope for 3 km so
+    // Approach corridors off both ends: rock is held below a 1.7 degree slope for 3 km so
     // every strip can be flown into on a normal glide path, whatever the seed.
     const beyond = Math.abs(local.along) - pad.field.length / 2;
     if (beyond > 0 && beyond < 3200) {
       const halfWidth = 90 + beyond * 0.12;
       const side = Math.abs(local.across);
       if (side < halfWidth + 220) {
-        const cap = pad.elevation - 6 + beyond * 0.045;
+        const cap = pad.elevation - 8 + beyond * 0.03;
         const blend = smoothstep(halfWidth + 220, halfWidth, side) * smoothstep(3200, 2600, beyond);
         if (h > cap) h = lerp(h, cap, blend);
       }

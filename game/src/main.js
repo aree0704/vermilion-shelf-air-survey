@@ -171,7 +171,8 @@ function roster() {
   });
 }
 
-function render() {
+function render(frameSeconds) {
+  const cameraDt = Math.min(0.25, frameSeconds || 1 / 60);
   resizeCanvas(sceneCanvas, shot ? 1280 * 720 : 1920 * 1080);
   if (hudCanvas.width !== sceneCanvas.width || hudCanvas.height !== sceneCanvas.height) {
     hudCanvas.width = sceneCanvas.width;
@@ -187,7 +188,7 @@ function render() {
   if (cockpit) camera = cockpitCamera(plane, game.look);
   else {
     const framing = game.framing || (game.screen === 'title' || game.screen === 'board' ? { distance: 20, height: 5, side: 7 } : null);
-    camera = updateChaseCamera(chase, plane, world.heightmap.surfaceAt, 1 / 60, false, framing);
+    camera = updateChaseCamera(chase, plane, world.heightmap.surfaceAt, cameraDt, false, framing);
   }
   const extra = flying ? mission.draws(game.session.state, world.assets, game.session.elapsed, camera.eye) : [];
   const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, extra, time: game.time });
@@ -282,14 +283,15 @@ if (shot) {
   let last = performance.now();
   let accumulator = 0;
   const frame = (now) => {
-    accumulator += Math.min(0.1, (now - last) / 1000);
+    const frameSeconds = Math.min(0.1, (now - last) / 1000);
+    accumulator += frameSeconds;
     last = now;
     handleKeys();
     while (accumulator >= STEP) {
       stepGame(STEP);
       accumulator -= STEP;
     }
-    render();
+    render(frameSeconds);
     updateSound();
     requestAnimationFrame(frame);
   };

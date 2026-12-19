@@ -40,6 +40,9 @@ export function buildMinimapImage(heightmap) {
 export function drawMinimap(ctx, image, plane, hud, rings, x, y, size) {
   panel(ctx, x - 6, y - 6, size + 12, size + 34);
   ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, size, size);
+  ctx.clip();
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(image, x, y, size, size);
   const toMap = (wx, wz) => [x + (wx / TERRAIN_SIZE + 0.5) * size, y + (wz / TERRAIN_SIZE + 0.5) * size];

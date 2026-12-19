@@ -7,6 +7,7 @@ import { bankAngle, noseHeading } from './aircraft-state.js';
 import { runwayLocal, runwayWorld } from '../world/airfields.js';
 import { GEAR_HEIGHT } from '../aircraft/landing-gear.js';
 import { GLIDE_PATH } from '../world/papi-lights.js';
+import { enginePowerFactor } from './damage.js';
 
 function steer(plane, tx, tz, maxBank) {
   const desired = Math.atan2(tx - plane.position[0], -(tz - plane.position[2]));
@@ -65,9 +66,12 @@ export function approachControls(plane, field, heightAboveGround) {
     const flare = clamp((wantVs - plane.verticalSpeed) * 0.3 - plane.rates[0] * 0.2, -1, 1);
     return { pitch: flare, roll: clamp(-bankAngle(plane) * 3 + roll * 0.3, -1, 1), yaw: 0 };
   }
-  const slopeVs = -plane.airspeed * Math.tan(GLIDE_PATH);
+  // The path is fixed over the ground, so the sink it needs follows ground speed (headwind = less).
+  const slopeVs = -Math.hypot(plane.velocity[0], plane.velocity[2]) * Math.tan(GLIDE_PATH);
   wantVs = clamp(slopeVs + (guide.height - plane.position[1]) * 0.12, -7, 3);
-  plane.throttle = clamp(plane.throttle + clamp(0.38 + (speed - plane.airspeed) * 0.1 - plane.throttle, -0.02, 0.02), 0, 1);
+  // A hurt engine gives less for the same lever: open the throttle further to match.
+  const base = 0.38 / Math.max(0.4, enginePowerFactor(plane));
+  plane.throttle = clamp(plane.throttle + clamp(base + (speed - plane.airspeed) * 0.1 - plane.throttle, -0.02, 0.02), 0, 0.92);
   return { pitch: holdVerticalSpeed(plane, wantVs), roll, yaw: 0 };
 }
 
