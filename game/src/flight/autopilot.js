@@ -26,7 +26,8 @@ function holdVerticalSpeed(plane, wantVs) {
 /** Cruise to (x, z) at `altitude` metres and `speed` m/s. */
 export function cruiseControls(plane, goal) {
   const wantVs = clamp((goal.altitude - plane.position[1]) * 0.14, -7, 6);
-  plane.throttle = clamp(plane.throttle + clamp(0.55 + (goal.speed - plane.airspeed) * 0.09 - plane.throttle, -0.02, 0.02), 0.05, 1);
+  const base = plane.airframe ? plane.airframe.cruiseThrottle : 0.55;
+  plane.throttle = clamp(plane.throttle + clamp(base + (goal.speed - plane.airspeed) * 0.09 - plane.throttle, -0.02, 0.02), 0.05, 1);
   return { pitch: holdVerticalSpeed(plane, wantVs), roll: steer(plane, goal.x, goal.z, goal.maxBank || 0.5), yaw: 0 };
 }
 
@@ -58,7 +59,7 @@ export function approachControls(plane, field, heightAboveGround) {
   const roll = steer(plane, tx, tz, guide.distance < 400 ? 0.12 : 0.4);
   const agl = heightAboveGround;
   let wantVs;
-  let speed = 32;
+  const speed = plane.airframe ? plane.airframe.approachSpeed : 32;
   if (agl < 12) {
     // The flare: trade the glide's sink for a gentle settle, power coming off.
     wantVs = -0.35 - agl * 0.08;
@@ -70,7 +71,7 @@ export function approachControls(plane, field, heightAboveGround) {
   const slopeVs = -Math.hypot(plane.velocity[0], plane.velocity[2]) * Math.tan(GLIDE_PATH);
   wantVs = clamp(slopeVs + (guide.height - plane.position[1]) * 0.12, -7, 3);
   // A hurt engine gives less for the same lever: open the throttle further to match.
-  const base = 0.38 / Math.max(0.4, enginePowerFactor(plane));
+  const base = (plane.airframe ? plane.airframe.approachThrottle : 0.38) / Math.max(0.4, enginePowerFactor(plane));
   plane.throttle = clamp(plane.throttle + clamp(base + (speed - plane.airspeed) * 0.1 - plane.throttle, -0.02, 0.02), 0, 0.92);
   return { pitch: holdVerticalSpeed(plane, wantVs), roll, yaw: 0 };
 }

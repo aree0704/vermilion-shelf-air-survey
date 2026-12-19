@@ -11,6 +11,10 @@ import { missionById } from '../missions/mission-catalog.js';
 import { cruiseControls, approachControls, finalApproachPoint } from '../flight/autopilot.js';
 import { getAirfield } from '../world/airfields.js';
 import { cross, normalize } from '../core/math3d.js';
+import { createAircraft } from '../flight/aircraft-state.js';
+import { HERON } from '../flight/airframe-heron.js';
+import { KESTREL } from '../flight/airframe-kestrel.js';
+import { CONDOR } from '../flight/airframe-condor.js';
 
 const PILOT_RECORD = {
   'rim-survey': { best: 912, completed: true, attempts: 4, last: 'DONE' },
@@ -53,6 +57,28 @@ function flyApproach(session, field, steps, stopWhen) {
 
 /** Stage `name` in `world`; returns { screen, session, cockpit, records, framing }. */
 export function stageShot(name, world) {
+  if (name === 'fleet') {
+    // The three airframes parked in the sky side by side for the shape and livery check.
+    const session = createFlightSession(missionById('rim-survey'), world, HERON);
+    const base = [800, 1500, 2600];
+    const park = (plane, dx, dy, dz) => {
+      plane.position = [base[0] + dx, base[1] + dy, base[2] + dz];
+      plane.forward = normalize([0.35, 0.0, -1]);
+      plane.right = normalize(cross(plane.forward, [0, 1, 0]));
+      plane.up = cross(plane.right, plane.forward);
+      plane.gearDown = true;
+      plane.gearPosition = 1;
+      plane.velocity = [0, 0, 0];
+      plane.rpm = 0;
+      return plane;
+    };
+    park(session.plane, 0, 0, 0);
+    const others = [
+      park(createAircraft({ x: 0, y: 0, z: 0, heading: 0 }, KESTREL), -11.5, -2, -3),
+      park(createAircraft({ x: 0, y: 0, z: 0, heading: 0 }, CONDOR), 13, -0.5, 5),
+    ];
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, others, hideHud: true, framing: { distance: 24, height: 5, side: -2, lookAhead: 2, lookUp: -1 } };
+  }
   if (name === 'final') {
     const session = createFlightSession(missionById('long-ferry'), world);
     const field = getAirfield('saltpan');

@@ -28,12 +28,13 @@ export function frameDraws(world, atmosphere, plane, options) {
     if (d < 6000) draws.push(...papiDraws(world.papi, field, options.eye));
   }
   if (options.extra) draws.push(...options.extra);
-  if (plane && !options.cockpit) {
-    draws.push(...aircraftDraws(world.aircraft, plane, { propAngle: plane.propAngle, rpm: plane.rpm }));
-  }
-  if (plane) {
-    const shadow = shadowDraw(world.shadow, plane, world.heightmap);
-    if (shadow && !options.cockpit) draws.push(shadow);
-  }
+  const planes = [plane, ...(options.others || [])].filter(Boolean);
+  planes.forEach((each, index) => {
+    if (index === 0 && options.cockpit) return;
+    const type = world.fleet[each.airframe ? each.airframe.id : 'heron'] || world.fleet.heron;
+    draws.push(...aircraftDraws(type.meshes, each, { propAngle: each.propAngle, rpm: each.rpm }));
+    const shadow = shadowDraw(type.shadow, each, world.heightmap);
+    if (shadow) draws.push(shadow);
+  });
   return draws;
 }

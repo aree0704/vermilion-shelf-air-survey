@@ -12,13 +12,16 @@ import { playCue } from '../audio/warning-sounds.js';
 import { UNITS } from '../core/config.js';
 import { getAtmosphere } from '../world/atmosphere.js';
 import { runwayLocal } from '../world/airfields.js';
+import { HERON } from '../flight/airframe-heron.js';
 
-export function createFlightSession(mission, builtWorld) {
+export function createFlightSession(mission, builtWorld, airframe) {
   // The sortie's world: the built shelf plus this mission's weather (wind and gusts).
   const world = { ...builtWorld, atmosphere: getAtmosphere(mission.atmosphere) };
-  const plane = createAircraft(mission.start(world));
+  const type = airframe || HERON;
+  const plane = createAircraft(mission.start(world, type), type);
   const session = {
     mission,
+    airframe: type,
     plane,
     state: mission.setup(world),
     world,
@@ -64,6 +67,10 @@ export function sessionAction(session, action) {
   const plane = session.plane;
   if (session.outcome || plane.crashed) return;
   if (action === 'gear') {
+    if (plane.airframe && plane.airframe.fixedGear) {
+      message(session, 'FIXED GEAR: ALWAYS DOWN', 'info');
+      return;
+    }
     if (plane.onGround && plane.gearDown) {
       message(session, 'GEAR LOCKED ON THE GROUND', 'warn');
       return;

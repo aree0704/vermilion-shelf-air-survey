@@ -8,13 +8,17 @@ import { scoreLanding } from '../game/src/flight/landing-score.js';
 import { createHeightmap } from '../game/src/world/terrain-heightmap.js';
 import { AIRFIELDS } from '../game/src/world/airfields.js';
 import { STEP, UNITS } from '../game/src/core/config.js';
+import { AIRFRAMES, airframeFigures } from '../game/src/flight/airframe-catalog.js';
+
+for (const airframe of AIRFRAMES) console.log(airframe.name, JSON.stringify(airframeFigures(airframe)));
 
 const heightmap = createHeightmap(Number(process.argv[2] || 7), 'mesa');
 const world = { atmosphere: { wind: [2, 0, 1], turbulence: 0.15 } };
 let bad = 0;
-for (const field of AIRFIELDS) {
+for (const airframe of AIRFRAMES) for (const field of AIRFIELDS) {
+  if (field === AIRFIELDS[0]) console.log(`== ${airframe.name} (${airframe.role})`);
   const p = finalApproachPoint(field, 3000);
-  const plane = createAircraft({ x: p.x, y: p.y + 40, z: p.z, heading: field.heading, speed: 42, gearDown: false, throttle: 0.5 });
+  const plane = createAircraft({ x: p.x, y: p.y + 40, z: p.z, heading: field.heading, speed: airframe.approachSpeed + 10, gearDown: false, throttle: 0.5 }, airframe);
   let events = [];
   let log = '';
   for (let i = 0; i < 60 * 200 && !plane.crashed && !plane.stopped; i += 1) {

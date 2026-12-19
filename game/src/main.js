@@ -7,6 +7,7 @@ import { stepFlight } from './flight/flight-model.js';
 import { createAircraft } from './flight/aircraft-state.js';
 import { cruiseControls } from './flight/autopilot.js';
 import { MISSIONS, missionIndex } from './missions/mission-catalog.js';
+import { AIRFRAMES, airframeIndex } from './flight/airframe-catalog.js';
 import { createFlightSession, stepSession, sessionAction } from './session/flight-session.js';
 import { statusCallouts } from './session/status-callouts.js';
 import { createProgressStore } from './session/progress-store.js';
@@ -41,7 +42,7 @@ const status = document.getElementById('status');
 const gl = createGL(sceneCanvas, !!shot);
 const renderer = createRenderer(gl);
 const hud = hudCanvas.getContext('2d');
-const world = buildWorld(gl, seed);
+const world = buildWorld(gl, seed, { livery: params.get('livery') });
 const minimap = buildMinimapImage(world.heightmap);
 const progress = createProgressStore(!shot);
 const input = createInput(window);
@@ -51,6 +52,7 @@ const game = {
   screen: 'title',
   paused: false,
   selected: 0,
+  airframe: 0,
   session: null,
   cockpit: false,
   demo: null,
@@ -58,6 +60,8 @@ const game = {
   muted: false,
   sound: null,
   framing: null,
+  others: [],
+  hideHud: false,
 };
 game.demo = createDemo();
 
@@ -81,7 +85,7 @@ function stepDemo(plane, dt) {
 
 function startMission(index) {
   game.selected = index;
-  game.session = createFlightSession(MISSIONS[index], world);
+  game.session = createFlightSession(MISSIONS[index], world, AIRFRAMES[game.airframe]);
   game.screen = 'flight';
   game.paused = false;
   input.reset();
@@ -110,6 +114,8 @@ function handleKeys() {
     } else if (game.screen === 'board') {
       if (code === 'KeyW' || code === 'ArrowUp') game.selected = (game.selected + MISSIONS.length - 1) % MISSIONS.length;
       if (code === 'KeyS' || code === 'ArrowDown') game.selected = (game.selected + 1) % MISSIONS.length;
+      if (code === 'KeyA' || code === 'ArrowLeft') game.airframe = (game.airframe + AIRFRAMES.length - 1) % AIRFRAMES.length;
+      if (code === 'KeyD' || code === 'ArrowRight') game.airframe = (game.airframe + 1) % AIRFRAMES.length;
       const digit = Number(code.replace('Digit', ''));
       if (code.startsWith('Digit') && digit >= 1 && digit <= MISSIONS.length) game.selected = digit - 1;
       if (code === 'Enter' || code === 'Space') startMission(game.selected);
@@ -191,7 +197,9 @@ function render(frameSeconds) {
     camera = updateChaseCamera(chase, plane, world.heightmap.surfaceAt, cameraDt, false, framing);
   }
   const extra = flying ? mission.draws(game.session.state, world.assets, game.session.elapsed, camera.eye) : [];
-  const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, extra, time: game.time });
+  // Other aircraft in the scene: a mission's lead plane, or the parked fleet of the shape check.
+  const others = flying ? [...game.others, ...(game.session.state.others || [])] : [];
+  const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, extra, others, time: game.time });
   const viewProj = renderer.render(draws, camera, atmosphere, width, height, flying ? game.session.elapsed : game.time);
 
   const t = hudTransform();
@@ -200,7 +208,7 @@ function render(frameSeconds) {
   hud.setTransform(t.s, 0, 0, t.s, t.ox, t.oy);
   if (game.screen === 'title') drawTitleScreen(hud, MISSIONS.length, game.time);
   else if (game.screen === 'board') drawMissionBoard(hud, MISSIONS, game.selected, progress);
-  else if (game.screen === 'flight') {
+  else if (game.screen === 'flight' && !game.hideHud) {
     const session = game.session;
     const missionHud = mission.hud(session.state, plane);
     drawFlightHud(hud, {
@@ -270,6 +278,9 @@ if (shot) {
   game.selected = missionIndex(staged.session.mission.id);
   game.cockpit = staged.cockpit;
   game.framing = staged.framing || null;
+  game.others = staged.others || [];
+  game.airframe = airframeIndex(staged.session.airframe.id);
+  game.hideHud = !!staged.hideHud;
   if (staged.screen === 'debrief') progress.record(staged.session.mission.id, staged.session.outcome);
   game.screen = staged.screen;
   game.time = staged.session.elapsed;

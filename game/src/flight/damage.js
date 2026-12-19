@@ -16,8 +16,10 @@ export function addDamage(plane, system, amount) {
 /** Overstress: loading past the limit bends the airframe; past the structural limit it fails. */
 export function checkOverstress(plane, dt) {
   const events = [];
-  if (plane.gForce > LIMITS.overstressG) {
-    const failed = addDamage(plane, 'airframe', (plane.gForce - LIMITS.overstressG) * 30 * dt);
+  // Each airframe has its own load limit: the trainer bends first, the twin last.
+  const limit = (plane.airframe && plane.airframe.overstressG) || LIMITS.overstressG;
+  if (plane.gForce > limit) {
+    const failed = addDamage(plane, 'airframe', (plane.gForce - limit) * 30 * dt);
     events.push('overstress');
     if (failed || plane.gForce > LIMITS.structuralG) events.push('structural-failure');
   }

@@ -16,7 +16,8 @@ function bigBox(ctx, x, y, w, label, value, unit, color, lines) {
 
 export function drawSpeedReadout(ctx, plane, x, y) {
   const knots = plane.airspeed * UNITS.knots;
-  const stall = stallSpeed(totalMass(plane, AIRFRAME.emptyMass), plane.flaps, 1.15) * UNITS.knots;
+  const af = plane.airframe || AIRFRAME;
+  const stall = stallSpeed(totalMass(plane, af.emptyMass), plane.flaps, 1.15, af) * UNITS.knots;
   const color = plane.stalled || knots < stall + 3 ? COLORS.bad : knots < stall + 10 ? COLORS.warn : COLORS.text;
   const gs = Math.hypot(plane.velocity[0], plane.velocity[2]) * UNITS.knots;
   bigBox(ctx, x, y, 176, 'SPD', String(Math.round(knots)), 'KT', color, [

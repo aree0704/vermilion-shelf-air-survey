@@ -1,16 +1,15 @@
-// The aircraft's shadow on the ground: a flat dark cross-shaped silhouette laid on the terrain
-// under the aircraft, fading with height. It is the best cue for judging height in the flare.
+// The aircraft's shadow on the ground: a flat dark silhouette of the type (wing, fuselage,
+// tailplane, nacelles) laid on the terrain under the aircraft, fading with height. It is the best
+// cue for judging height in the flare.
 import { addQuad, createMeshData, uploadMesh } from '../render/mesh-builder.js';
 import { mat4FromBasis, normalize, cross } from '../core/math3d.js';
 import { GEAR_HEIGHT } from './landing-gear.js';
 
-export function buildShadowMesh(gl) {
+/** Shadow mesh from a model's [x0, x1, z0, z1] silhouette rectangles. */
+export function buildShadowMesh(gl, rectangles) {
   const data = createMeshData();
   const c = [0.05, 0.03, 0.02];
-  const flat = (x0, x1, z0, z1) => addQuad(data, [x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], c);
-  flat(-5.6, 5.6, -1.6, 0.3);
-  flat(-0.7, 0.7, -4.3, 5.0);
-  flat(-2.1, 2.1, 3.8, 4.9);
+  for (const [x0, x1, z0, z1] of rectangles) addQuad(data, [x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], c);
   return uploadMesh(gl, data);
 }
 

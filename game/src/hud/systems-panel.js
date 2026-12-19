@@ -2,8 +2,7 @@
 // brakes, and a damage bar for each of engine, airframe and gear, so the state that turns a sortie
 // into decisions is always in view.
 import { COLORS, FONT_VALUE, bar, lamp, panel, text } from './hud-style.js';
-import { FUEL } from '../core/config.js';
-import { enduranceSeconds, isFuelLow } from '../flight/fuel.js';
+import { enduranceSeconds, isFuelLow, fuelSpec } from '../flight/fuel.js';
 import { systemStatus } from '../flight/damage.js';
 
 function damageColor(value) {
@@ -18,7 +17,7 @@ export function drawSystemsPanel(ctx, plane, x, y) {
   // Throttle and fuel.
   const throttle = Math.round(plane.throttle * 100);
   bar(ctx, x + 14, y + 50, w - 28, 12, plane.throttle, plane.throttle > 0.92 ? COLORS.warn : COLORS.accent, 'THROTTLE', `${throttle} %  RPM ${Math.round(plane.rpm * 2700)}`);
-  const fuelFraction = plane.fuel / FUEL.capacity;
+  const fuelFraction = plane.fuel / fuelSpec(plane).capacity;
   const minutes = enduranceSeconds(plane) / 60;
   bar(ctx, x + 14, y + 88, w - 28, 12, fuelFraction, isFuelLow(plane) ? COLORS.bad : COLORS.info, 'FUEL', `${Math.round(plane.fuel)} L  ${minutes.toFixed(1)} MIN`);
   // Lamps.

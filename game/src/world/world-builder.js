@@ -16,8 +16,10 @@ import { getCamp } from './camps.js';
 import { buildBeaconMesh } from './survey-beacon.js';
 import { buildAircraftMeshes } from '../aircraft/aircraft-mesh.js';
 import { buildShadowMesh } from '../aircraft/aircraft-shadow.js';
+import { AIRFRAMES } from '../flight/airframe-catalog.js';
 
-export function buildWorld(gl, seed) {
+/** `options.livery` paints every airframe one scheme (the flat shape check). */
+export function buildWorld(gl, seed, options = {}) {
   const heightmap = createHeightmap(seed, 'mesa');
   const runways = buildRunwayMeshes(gl);
   const spires = buildSpireMesh(gl, heightmap, seed);
@@ -36,8 +38,11 @@ export function buildWorld(gl, seed) {
     spires: spires.mesh,
     spireList: spires.spires,
     scrub: buildScrubMesh(gl, heightmap, seed),
-    aircraft: buildAircraftMeshes(gl, 'survey'),
-    shadow: buildShadowMesh(gl),
+    // One mesh set and shadow per airframe type, in its own livery.
+    fleet: Object.fromEntries(AIRFRAMES.map((airframe) => {
+      const meshes = buildAircraftMeshes(gl, airframe.model, options.livery || airframe.livery);
+      return [airframe.id, { meshes, shadow: buildShadowMesh(gl, meshes.model.shadow) }];
+    })),
     assets: {
       ring: buildRingMesh(gl),
       crate: buildCrateMesh(gl),

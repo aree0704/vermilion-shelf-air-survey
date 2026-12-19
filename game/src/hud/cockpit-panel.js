@@ -6,8 +6,8 @@ import { COLORS, FONT_VALUE, lamp, text, roundRect } from './hud-style.js';
 import { drawDial, drawHeadingDial } from './dial-gauges.js';
 import { drawAttitudeIndicator } from './attitude-indicator.js';
 import { drawGlideslopeIndicator } from './glideslope-indicator.js';
-import { UNITS, FUEL } from '../core/config.js';
-import { isFuelLow } from '../flight/fuel.js';
+import { UNITS } from '../core/config.js';
+import { isFuelLow, fuelSpec } from '../flight/fuel.js';
 import { noseHeading } from '../flight/aircraft-state.js';
 
 function drawFrame(ctx, w, h, top) {
@@ -106,9 +106,9 @@ export function drawCockpitPanel(ctx, plane, w, h, bearing, approachField) {
   // Fuel gauge beside the six-pack.
   const fx = left + gap * 3;
   drawDial(ctx, fx, row1, r * 0.8, {
-    min: 0, max: FUEL.capacity, value: plane.fuel, majors: 4, label: 'FUEL L', readout: `${Math.round(plane.fuel)}`,
+    min: 0, max: fuelSpec(plane).capacity, value: plane.fuel, majors: 4, label: 'FUEL L', readout: `${Math.round(plane.fuel)}`,
     startAngle: Math.PI * 0.85, sweep: Math.PI * 1.3,
-    arcs: [{ from: 0, to: FUEL.capacity * FUEL.lowFraction, color: '#d8402e' }],
+    arcs: [{ from: 0, to: fuelSpec(plane).capacity * fuelSpec(plane).lowFraction, color: '#d8402e' }],
     numbers: (v) => String(Math.round(v)),
   });
   // Annunciators.

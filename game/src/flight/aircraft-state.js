@@ -5,16 +5,20 @@ import { FUEL } from '../core/config.js';
 
 /**
  * start: { x, y, z, heading, speed, onGround, gearDown, flaps, throttle, fuel, cargo, damage }
- * (fuel in litres, damage as { engine, airframe, gear } percentages).
+ * (fuel in litres of the Heron's 180 L tank, damage as { engine, airframe, gear } percentages).
+ * `airframe` is the chosen type; a mission's fuel load becomes the same fraction of its tank.
  */
-export function createAircraft(start) {
+export function createAircraft(start, airframe) {
+  const tank = airframe ? airframe.fuel.capacity : FUEL.capacity;
+  const fuelLoad = start.fuel === undefined ? tank : Math.min(start.fuel, FUEL.capacity) * (tank / FUEL.capacity);
   const forward = directionOfHeading(start.heading);
   const pitch = start.pitch || 0;
   const f = normalize([forward[0] * Math.cos(pitch), Math.sin(pitch), forward[2] * Math.cos(pitch)]);
   const right = normalize(cross(f, [0, 1, 0]));
   const up = cross(right, f);
-  const gearDown = start.gearDown !== false;
+  const gearDown = start.gearDown !== false || !!(airframe && airframe.fixedGear);
   return {
+    airframe: airframe || null,
     position: [start.x, start.y, start.z],
     velocity: scale(directionOfHeading(start.heading), start.speed || 0),
     forward: f,
@@ -26,7 +30,7 @@ export function createAircraft(start) {
     gearDown,
     gearPosition: gearDown ? 1 : 0,
     brakes: false,
-    fuel: Math.min(start.fuel === undefined ? FUEL.capacity : start.fuel, FUEL.capacity),
+    fuel: fuelLoad,
     cargo: start.cargo || 0,
     damage: { engine: 0, airframe: 0, gear: 0, ...(start.damage || {}) },
     onGround: !!start.onGround,
@@ -70,5 +74,6 @@ export function noseHeading(plane) {
 
 /** Total mass including fuel and cargo crates. */
 export function totalMass(plane, emptyMass) {
-  return emptyMass + plane.fuel * FUEL.kgPerLitre + plane.cargo * 45;
+  const kgPerLitre = plane.airframe ? plane.airframe.fuel.kgPerLitre : FUEL.kgPerLitre;
+  return emptyMass + plane.fuel * kgPerLitre + plane.cargo * 45;
 }
