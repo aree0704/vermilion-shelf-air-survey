@@ -1,0 +1,142 @@
+// GLSL sources: a lit flat-shaded surface shader with sun, sky-fill light, aerial fog and an
+// optional water ripple; and a full-screen sky shader with a sun disc, haze and a cloud deck.
+
+export const LIT_VERTEX = `#version 300 es
+layout(location=0) in vec3 aPosition;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec3 aColor;
+uniform mat4 uViewProj;
+uniform mat4 uModel;
+out vec3 vWorld;
+out vec3 vNormal;
+out vec3 vColor;
+void main() {
+  vec4 world = uModel * vec4(aPosition, 1.0);
+  vWorld = world.xyz;
+  vNormal = mat3(uModel) * aNormal;
+  vColor = aColor;
+  gl_Position = uViewProj * world;
+}`;
+
+export const LIT_FRAGMENT = `#version 300 es
+precision highp float;
+in vec3 vWorld;
+in vec3 vNormal;
+in vec3 vColor;
+uniform vec3 uCamera;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uSkyFill;
+uniform vec3 uGroundFill;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform float uFogHeight;
+uniform vec3 uTint;
+uniform float uEmissive;
+uniform float uSpecular;
+uniform float uWater;
+uniform float uTime;
+uniform float uAlpha;
+out vec4 outColor;
+
+float bandNoise(vec2 p) {
+  return sin(p.x * 0.11 + uTime * 0.9) * 0.5 + sin(p.y * 0.07 - uTime * 0.6) * 0.5 + sin((p.x + p.y) * 0.19 + uTime * 1.3) * 0.25;
+}
+
+void main() {
+  vec3 n = normalize(vNormal);
+  if (uWater > 0.5) {
+    float e = 1.5;
+    float h = bandNoise(vWorld.xz);
+    float hx = bandNoise(vWorld.xz + vec2(e, 0.0));
+    float hz = bandNoise(vWorld.xz + vec2(0.0, e));
+    n = normalize(vec3(-(hx - h) * 0.9, 1.0, -(hz - h) * 0.9));
+  }
+  vec3 toCam = uCamera - vWorld;
+  float dist = length(toCam);
+  vec3 view = toCam / max(dist, 0.001);
+  float sunLight = max(dot(n, uSunDir), 0.0);
+  float hemi = n.y * 0.5 + 0.5;
+  vec3 base = vColor * uTint;
+  vec3 light = uSunColor * sunLight + mix(uGroundFill, uSkyFill, hemi);
+  vec3 color = base * light;
+  if (uSpecular > 0.0) {
+    vec3 halfway = normalize(uSunDir + view);
+    float spec = pow(max(dot(n, halfway), 0.0), 60.0) * uSpecular;
+    float fresnel = pow(1.0 - max(dot(n, view), 0.0), 4.0);
+    color += uSunColor * spec + uSkyFill * fresnel * uSpecular * 0.8;
+  }
+  color = mix(color, base, uEmissive);
+  float heightFade = exp(-max(vWorld.y - uFogHeight, 0.0) * 0.0009);
+  float fog = 1.0 - exp(-dist * uFogDensity * (0.55 + 0.45 * heightFade));
+  float sunward = pow(max(dot(-view, uSunDir), 0.0), 6.0);
+  vec3 fogColor = mix(uFogColor, uSunColor * 0.9 + uFogColor * 0.4, sunward * 0.45);
+  color = mix(color, fogColor, clamp(fog, 0.0, 1.0) * (1.0 - uEmissive * 0.6));
+  outColor = vec4(color, uAlpha);
+}`;
+
+export const SKY_VERTEX = `#version 300 es
+const vec2 corners[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+out vec2 vClip;
+void main() {
+  vClip = corners[gl_VertexID];
+  gl_Position = vec4(vClip, 0.9999, 1.0);
+}`;
+
+export const SKY_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 vClip;
+uniform mat4 uInvViewProj;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uFogColor;
+uniform vec3 uCloudLit;
+uniform vec3 uCloudShade;
+uniform float uCloudCover;
+uniform float uTime;
+uniform vec3 uCamera;
+out vec4 outColor;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float clouds(vec2 p) {
+  float v = noise(p) * 0.55 + noise(p * 2.1 + 3.1) * 0.28 + noise(p * 4.3 + 7.7) * 0.17;
+  return smoothstep(1.0 - uCloudCover, 1.05 - uCloudCover * 0.5, v);
+}
+
+void main() {
+  vec4 farPoint = uInvViewProj * vec4(vClip, 1.0, 1.0);
+  vec4 nearPoint = uInvViewProj * vec4(vClip, -1.0, 1.0);
+  vec3 dir = normalize(farPoint.xyz / farPoint.w - nearPoint.xyz / nearPoint.w);
+  float up = dir.y;
+  float horizonBlend = pow(1.0 - max(up, 0.0), 3.5);
+  vec3 color = mix(uZenith, uHorizon, horizonBlend);
+  float sunDot = max(dot(dir, uSunDir), 0.0);
+  color += uSunColor * (pow(sunDot, 8.0) * 0.35 + pow(sunDot, 64.0) * 0.5);
+  color = mix(color, uSunColor * 1.6 + vec3(0.2), smoothstep(0.9993, 0.9997, sunDot));
+  if (up > 0.0) {
+    float t = (1600.0 - uCamera.y * 0.2) / max(up, 0.02);
+    vec2 uv = (uCamera.xz + dir.xz * t) / 2600.0 + vec2(uTime * 0.004, 0.0);
+    float c = clouds(uv);
+    float shade = clouds(uv + uSunDir.xz * 0.05);
+    vec3 cloudColor = mix(uCloudLit, uCloudShade, clamp(shade * 0.9, 0.0, 1.0));
+    cloudColor += uSunColor * pow(sunDot, 10.0) * 0.4;
+    float fade = smoothstep(0.0, 0.18, up);
+    color = mix(color, cloudColor, c * fade * 0.92);
+  } else {
+    color = mix(uHorizon, uFogColor, clamp(-up * 6.0, 0.0, 1.0));
+  }
+  outColor = vec4(color, 1.0);
+}`;

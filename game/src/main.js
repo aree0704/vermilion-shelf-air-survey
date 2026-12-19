@@ -1,134 +1,56 @@
-// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s steps
-// (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
-// moves between four screens: title, play, paused and game over.
-//
-// ?seed=N fixes the falling pattern. ?shot=start|play|end (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, LIVES, STEP } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
+// Entry point (preview build): renders the aircraft shape check and the art-direction looks.
+import { createGL } from './render/gl-context.js';
+import { createRenderer } from './render/renderer.js';
+import { buildAircraftMeshes, aircraftDraws } from './aircraft/aircraft-mesh.js';
+import { createHeightmap } from './world/terrain-heightmap.js';
+import { buildTerrainMesh, buildSkirtMesh } from './world/terrain-mesh.js';
+import { buildWaterMesh } from './world/water.js';
+import { getAtmosphere } from './world/atmosphere.js';
+import { canyonCenterX } from './world/canyon-path.js';
+import { normalize, cross, sub, add, scale } from './core/math3d.js';
 
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
+const params = new URLSearchParams(location.search);
+const shot = params.get('shot') || 'look';
+const look = params.get('look') || 'mesa';
+const canvas = document.getElementById('scene');
+canvas.width = 1280;
+canvas.height = 720;
+const gl = createGL(canvas, true);
+const renderer = createRenderer(gl);
 
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
-
-const canvas = document.getElementById('game');
-const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
-
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
-  }
+function planeAt(position, forward) {
+  const f = normalize(forward);
+  const right = normalize(cross(f, [0, 1, 0]));
+  const up = cross(right, f);
+  return { position, forward: f, right, up, gearPosition: 1 };
 }
 
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
-  }
+if (shot === 'shape') {
+  const meshes = buildAircraftMeshes(gl, 'flat');
+  const env = { ...getAtmosphere('afternoon'), zenith: [0.92, 0.92, 0.9], horizon: [0.92, 0.92, 0.9], fogColor: [0.92, 0.92, 0.9], cloudCover: 0, fogDensity: 0 };
+  const plane = planeAt([0, 0, 0], [0.3, -0.05, -1]);
+  const eye = [-9, 4.5, 14];
+  renderer.render(aircraftDraws(meshes, plane, { propAngle: 0.5, rpm: 0 }), { eye, target: [0, 0.3, 0], up: [0, 1, 0], fov: 0.75 }, env, 1280, 720, 0);
+} else {
+  const heightmap = createHeightmap(7, look);
+  const terrain = buildTerrainMesh(gl, heightmap);
+  const skirt = buildSkirtMesh(gl, heightmap);
+  const water = buildWaterMesh(gl, heightmap);
+  const meshes = buildAircraftMeshes(gl, 'survey');
+  const env = getAtmosphere(look === 'mesa' ? 'golden' : look === 'fjord' ? 'dawn' : 'dusk');
+  const z = 800;
+  const x = canyonCenterX(z);
+  const ground = heightmap.surfaceAt(x, z);
+  const forward = normalize([canyonCenterX(z - 200) - x, 0, -200]);
+  const position = [x, ground + 160, z];
+  const plane = planeAt(position, forward);
+  const eye = add(add(position, scale(forward, -22)), [0, 6, 0]);
+  const draws = [
+    { mesh: terrain }, { mesh: skirt },
+    { mesh: water, water: true, specular: 0.8 },
+    ...aircraftDraws(meshes, plane, { propAngle: 0.3, rpm: 0.9 }),
+  ];
+  renderer.render(draws, { eye, target: add(position, scale(forward, 30)), up: [0, 1, 0], fov: 1.0 }, env, 1280, 720, 0);
+  void sub;
 }
-
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
-}
-
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
-  let accumulator = 0;
-  let last = performance.now();
-
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
-  }
-
-  function startGame() {
-    world.reset();
-    accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
-  }
-
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
-    }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
-  }
-
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
-    }
-  }
-
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
-    }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
-      }
-    } else {
-      accumulator = 0;
-    }
-    renderer.draw(world.state, screen, best);
-  }
-
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    }
-  });
-
-  announce('Block Dodger. Press Space or click to start.');
-  requestAnimationFrame(frame);
-}
-
-if (shot) runShot(shot);
-else runGame();
+requestAnimationFrame(() => requestAnimationFrame(() => { window.__shotReady = true; }));
