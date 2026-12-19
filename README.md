@@ -11,6 +11,13 @@ a fuel-limited ferry, a short-field medevac, a beacon survey, a night landing, a
 circuit work, water bombing, mail drops and formation flying. You pick one of three airframes for
 each sortie, and twenty named feats track what you have pulled off.
 
+The world is painted in zones. The river is teal, with wave streaks and a foam line, and sand bars
+sit in its bends. A green strip of cottonwoods runs along the banks, with sage scrub on the valley
+floor. The cliffs carry level red and cream strata, and the terrace tops are pale and dry, dotted
+with sagebrush, junipers and cacti. Boulders lie at the cliff feet, and huts, fences, trucks and
+tents stand around the strips and camps. Terrain near the camera is drawn at 20 m facets, and the
+distance fades into a pale haze.
+
 The game uses raw WebGL2 and the Web Audio API only. Every line was written for this game: no
 engine, no library, no downloaded assets, no network requests.
 
@@ -97,7 +104,7 @@ Everything is under `game/src/`, with one job per file:
 - `flight/` (aircraft state, flight model, stall, fuel, damage, ground contact, landing score, crash report, autopilot)
 - `missions/` (one file per mission plus the shared gate rules and the catalog)
 - `session/` (the sortie loop, status callouts, saved progress)
-- `world/` (heightmap, strata colours, terrain mesh, river, canyon path, airfields, runway mesh, PAPI, rings, drop zone, crates, beacons, spires, scrub, buildings, atmospheres)
+- `world/` (heightmap, ground zones, strata colours, chunked terrain mesh, chunk culling, river, canyon path, airfields, runway mesh, PAPI, rings, drop zone, crates, beacons, spires, junipers, riverside trees, desert plants, boulders, strip props, prop scatter, buildings, atmospheres)
 - `aircraft/` (fuselage, wings, tail, propeller, landing gear, livery, shadow, one model file per airframe, assembler)
 - `render/` and `camera/` (GL setup, shaders, mesh builder, renderer, scene draws, chase and cockpit cameras)
 - `hud/` (readouts, attitude indicator, heading tape, systems panel, mission panel, callouts, minimap, target marker, dial gauges, cockpit panel, layout)
@@ -120,6 +127,8 @@ standard library only.
 - `session-check.mjs` (a full ferry sortie and every mission in every airframe)
 - `mission-check.mjs` (scripted pilots fly the six newer missions to the end in all three airframes)
 - `terrain-probe.mjs` (height profiles used to place strips, fires and camps)
+- `all-checks.mjs` (runs the landing, session and mission checks in one go)
+- `play-crash.json` and `play-airframes.json` (scripted browser play-tests: take off, climb and crash, and switching airframes on the board)
 - `play-basic.json` (a scripted keyboard play-test, run with `node tools/shoot.mjs --play tools/play-basic.json`)
 
 ---

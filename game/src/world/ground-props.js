@@ -18,6 +18,7 @@ import { chunkVisible } from './chunk-culling.js';
 import { CHUNK_SIZE } from './terrain-mesh.js';
 
 const PROP_REACH = 3200;
+const STRIP_BRUSH = 2600;
 
 const SPAN = TERRAIN_SIZE * 0.96;
 export const PROP_COUNTS = { cottonwood: 1800, shrub: 2200, sagebrush: 4200, cactus: 520, boulder: 1500 };
@@ -106,6 +107,21 @@ export function buildGroundProps(gl, heightmap, seed) {
     }
   }
 
+  // Thicker brush around each strip, where the cockpit view on final looks across the ground.
+  for (const field of AIRFIELDS) {
+    for (let k = 0; k < STRIP_BRUSH; k += 1) {
+      const a = random() * Math.PI * 2, r = 60 + Math.pow(random(), 0.7) * 1500;
+      const x = field.x + Math.cos(a) * r, z = field.z + Math.sin(a) * r;
+      if (keepClear(x, z)) continue;
+      const zone = zoneAt(heightmap, x, z);
+      if (zone !== 'rim' && zone !== 'floor') continue;
+      const pick = random();
+      if (pick < 0.75) addSagebrush(dataAt(x, z), x, at(x, z), z, 1.6 + random() * 1.8, random);
+      else if (pick < 0.93) addShrub(dataAt(x, z), x, at(x, z), z, 2.5 + random() * 2.5, random);
+      else addCactus(dataAt(x, z), x, at(x, z), z, 4 + random() * 4, random);
+      placed.sagebrush += 1;
+    }
+  }
   buildScrubMesh(heightmap, seed, dataAt);
   const fixed = createMeshData();
   addStripProps(fixed, heightmap);
