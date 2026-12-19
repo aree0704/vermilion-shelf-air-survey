@@ -5,11 +5,12 @@
 import { addTriangle, createMeshData, uploadMesh } from '../render/mesh-builder.js';
 import { CELL, TERRAIN_CELLS, TERRAIN_SIZE, rawHeight } from './terrain-heightmap.js';
 import { getStrataPalette, groundShade, packShade } from './terrain-strata.js';
+import { chunkVisible } from './chunk-culling.js';
 
 const HALF = TERRAIN_SIZE / 2;
 export const CHUNK_CELLS = 32;
 const CHUNKS = TERRAIN_CELLS / CHUNK_CELLS;
-const CHUNK_SIZE = CHUNK_CELLS * CELL;
+export const CHUNK_SIZE = CHUNK_CELLS * CELL;
 const FINE_RADIUS = 1150;
 const FINE_CACHE = 64;
 const SKIRT_DEPTH = 24;
@@ -91,12 +92,14 @@ export function buildTerrainMesh(gl, heightmap) {
     return entry.mesh;
   }
 
-  function draws(eye) {
+  function draws(view) {
     frame += 1;
+    const eye = view.eye;
     const items = [];
     for (let cj = 0; cj < CHUNKS; cj += 1) {
       for (let ci = 0; ci < CHUNKS; ci += 1) {
         const x0 = -HALF + ci * CHUNK_SIZE, z0 = -HALF + cj * CHUNK_SIZE;
+        if (!chunkVisible(view, x0, z0, CHUNK_SIZE)) continue;
         const dx = Math.max(x0 - eye[0], 0, eye[0] - (x0 + CHUNK_SIZE));
         const dz = Math.max(z0 - eye[2], 0, eye[2] - (z0 + CHUNK_SIZE));
         const near = Math.hypot(dx, dz) < FINE_RADIUS && eye[1] - heightmap.heightAt(eye[0], eye[2]) < 1500;

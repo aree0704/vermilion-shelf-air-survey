@@ -9,7 +9,6 @@ import { buildRunwayMeshes } from './runway-mesh.js';
 import { buildPapiMesh } from './papi-lights.js';
 import { buildAirfieldBuildingMesh, buildWindsockMesh } from './airfield-buildings.js';
 import { buildSpireMesh } from './rock-spires.js';
-import { buildScrubMesh } from './scrub-trees.js';
 import { buildRingMesh } from './target-ring.js';
 import { buildCrateMesh, buildCanopyMesh } from './cargo-crate.js';
 import { buildDropZoneMesh } from './drop-zone.js';
@@ -41,8 +40,7 @@ export function buildWorld(gl, seed, options = {}) {
     windsock: buildWindsockMesh(gl),
     spires: spires.mesh,
     spireList: spires.spires,
-    scrub: buildScrubMesh(gl, heightmap, seed),
-    props: props.mesh,
+    props,
     propCounts: props.placed,
     waterColor: waterColor(heightmap.look),
     // One mesh set and shadow per airframe type, in its own livery.

@@ -1,0 +1,16 @@
+{
+  "query": "?seed=7",
+  "steps": [
+    { "wait": 1.5 },
+    { "keys": ["Enter"], "wait": 0.5 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["Enter"], "wait": 1.0, "probe": true },
+    { "keys": ["ShiftLeft"], "hold": 8, "probe": true },
+    { "wait": 16, "probe": true },
+    { "keys": ["KeyS"], "hold": 2.5, "wait": 24, "probe": true, "shot": "climb-out.jpg" },
+    { "keys": ["KeyW"], "hold": 18, "wait": 6, "probe": true, "shot": "after-dive.jpg" },
+    { "wait": 8, "probe": true, "shot": "end.jpg" }
+  ]
+}

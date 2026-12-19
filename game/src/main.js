@@ -205,7 +205,7 @@ function render(frameSeconds) {
   const extra = flying ? mission.draws(game.session.state, world.assets, game.session.elapsed, camera.eye) : [];
   // Other aircraft in the scene: a mission's lead plane, or the parked fleet of the shape check.
   const others = flying ? [...game.others, ...(game.session.state.others || [])] : [];
-  const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, extra, others, time: game.time });
+  const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, target: camera.target, extra, others, time: game.time });
   const viewProj = renderer.render(draws, camera, atmosphere, width, height, flying ? game.session.elapsed : game.time);
 
   const t = hudTransform();

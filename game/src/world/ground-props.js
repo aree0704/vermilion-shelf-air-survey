@@ -13,6 +13,11 @@ import { addCottonwood, addShrub } from './riverside-trees.js';
 import { addSagebrush, addCactus } from './desert-plants.js';
 import { addBoulder } from './boulders.js';
 import { addStripProps } from './strip-props.js';
+import { buildScrubMesh } from './scrub-trees.js';
+import { chunkVisible } from './chunk-culling.js';
+import { CHUNK_SIZE } from './terrain-mesh.js';
+
+const PROP_REACH = 3200;
 
 const SPAN = TERRAIN_SIZE * 0.96;
 export const PROP_COUNTS = { cottonwood: 1800, shrub: 2200, sagebrush: 4200, cactus: 520, boulder: 1500 };
@@ -38,7 +43,14 @@ function nearCliffFoot(heightmap, x, z, reach, rise) {
 
 export function buildGroundProps(gl, heightmap, seed) {
   const random = createRandom(seed * 31 + 17);
-  const data = createMeshData();
+  // Props are kept per terrain chunk so a frame draws only the chunks near and ahead of the eye.
+  const chunks = new Map();
+  const dataAt = (x, z) => {
+    const ci = Math.floor((x + TERRAIN_SIZE / 2) / CHUNK_SIZE), cj = Math.floor((z + TERRAIN_SIZE / 2) / CHUNK_SIZE);
+    const key = `${ci},${cj}`;
+    if (!chunks.has(key)) chunks.set(key, { ci, cj, data: createMeshData() });
+    return chunks.get(key).data;
+  };
   const placed = { cottonwood: 0, shrub: 0, sagebrush: 0, cactus: 0, boulder: 0 };
   const at = (x, z) => heightmap.heightAt(x, z);
 
@@ -54,11 +66,11 @@ export function buildGroundProps(gl, heightmap, seed) {
       for (let c = 0; c < clump; c += 1) {
         const cx = x + (random() - 0.5) * 16, cz = z + (random() - 0.5) * 16;
         if (zoneAt(heightmap, cx, cz) !== 'riparian') continue;
-        addCottonwood(data, cx, at(cx, cz), cz, 9 + random() * 7, random);
+        addCottonwood(dataAt(cx, cz), cx, at(cx, cz), cz, 9 + random() * 7, random);
         placed.cottonwood += 1;
       }
     } else if (placed.shrub < PROP_COUNTS.shrub) {
-      addShrub(data, x, at(x, z), z, 2 + random() * 2.5, random);
+      addShrub(dataAt(x, z), x, at(x, z), z, 2 + random() * 2.5, random);
       placed.shrub += 1;
     }
   }
@@ -75,25 +87,40 @@ export function buildGroundProps(gl, heightmap, seed) {
       const pile = 1 + Math.floor(random() * 4);
       for (let c = 0; c < pile; c += 1) {
         const bx = x + (random() - 0.5) * 14, bz = z + (random() - 0.5) * 14;
-        addBoulder(data, bx, at(bx, bz), bz, 1.5 + random() * 3.5, random);
+        addBoulder(dataAt(bx, bz), bx, at(bx, bz), bz, 1.5 + random() * 3.5, random);
         placed.boulder += 1;
       }
       continue;
     }
     if (zone !== 'rim' && zone !== 'floor') continue;
     if (placed.cactus < PROP_COUNTS.cactus && zone === 'rim' && random() < 0.11) {
-      addCactus(data, x, y, z, 4 + random() * 4, random);
+      addCactus(dataAt(x, z), x, y, z, 4 + random() * 4, random);
       placed.cactus += 1;
     } else if (placed.sagebrush < PROP_COUNTS.sagebrush) {
       const clump = 1 + Math.floor(random() * 4);
       for (let c = 0; c < clump; c += 1) {
         const sx = x + (random() - 0.5) * 20, sz = z + (random() - 0.5) * 20;
-        addSagebrush(data, sx, at(sx, sz), sz, 1.4 + random() * 1.6, random);
+        addSagebrush(dataAt(sx, sz), sx, at(sx, sz), sz, 1.4 + random() * 1.6, random);
         placed.sagebrush += 1;
       }
     }
   }
 
-  addStripProps(data, heightmap);
-  return { mesh: uploadMesh(gl, data), placed, triangles: data.count / 3 };
+  buildScrubMesh(heightmap, seed, dataAt);
+  const fixed = createMeshData();
+  addStripProps(fixed, heightmap);
+  const stripMesh = uploadMesh(gl, fixed);
+  let triangles = fixed.count / 3;
+  const meshes = [...chunks.values()].map((chunk) => {
+    triangles += chunk.data.count / 3;
+    return { x0: -TERRAIN_SIZE / 2 + chunk.ci * CHUNK_SIZE, z0: -TERRAIN_SIZE / 2 + chunk.cj * CHUNK_SIZE, mesh: uploadMesh(gl, chunk.data) };
+  });
+
+  /** Draw items for a frame: the strip props always, scattered chunks within reach and ahead. */
+  function draws(view) {
+    const items = [{ mesh: stripMesh }];
+    for (const chunk of meshes) if (chunkVisible(view, chunk.x0, chunk.z0, CHUNK_SIZE, PROP_REACH)) items.push({ mesh: chunk.mesh });
+    return items;
+  }
+  return { draws, placed, triangles };
 }
