@@ -1,0 +1,23 @@
+{
+  "query": "?seed=7",
+  "steps": [
+    { "wait": 1.5 },
+    { "keys": ["Enter"], "wait": 0.5, "probe": true },
+    { "keys": ["KeyD"], "wait": 0.3, "probe": true },
+    { "keys": ["KeyD"], "wait": 0.3, "probe": true, "shot": "board-condor.jpg" },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["Enter"], "wait": 3, "probe": true, "shot": "brush-fire-condor.jpg" },
+    { "keys": ["Escape"], "wait": 0.5 },
+    { "keys": ["Escape"], "wait": 0.5, "probe": true },
+    { "keys": ["KeyA"], "wait": 0.3, "probe": true },
+    { "keys": ["Enter"], "wait": 3, "probe": true, "shot": "brush-fire-kestrel.jpg" }
+  ]
+}

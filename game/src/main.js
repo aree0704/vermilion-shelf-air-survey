@@ -257,6 +257,7 @@ window.__probe = () => {
     paused: game.paused,
     cockpit: game.cockpit,
     mission: s ? s.mission.id : null,
+    airframe: s ? s.airframe.id : AIRFRAMES[game.airframe].id,
     elapsed: s ? Math.round(s.elapsed * 10) / 10 : 0,
     alt: p ? Math.round(p.position[1]) : null,
     speed: p ? Math.round(p.airspeed * 10) / 10 : null,
