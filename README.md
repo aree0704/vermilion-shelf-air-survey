@@ -4,10 +4,12 @@
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/aree0704/vermilion-shelf-air-survey/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/aree0704/vermilion-shelf-air-survey/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
-You fly the Shelf Survey Co.'s high-wing utility plane over the Vermilion Shelf. It's a procedural
-desert of stepped red mesas and buttes cut by a winding river gorge. Six missions take you from golden
-hour to dusk and into a dust storm, through gate courses, supply drops, a low-level run, a
-fuel-limited ferry, a short-field medevac and a beacon survey.
+You fly for the Shelf Survey Co. over the Vermilion Shelf. It's a procedural desert of stepped red
+mesas and buttes cut by a winding river gorge. Twelve missions run from dawn to moonlit night and
+through a dust storm and a gusty crosswind. They cover gate courses, supply drops, a low-level run,
+a fuel-limited ferry, a short-field medevac, a beacon survey, a night landing, an engine-out glide,
+circuit work, water bombing, mail drops and formation flying. You pick one of three airframes for
+each sortie, and twenty named feats track what you have pulled off.
 
 The game uses raw WebGL2 and the Web Audio API only. Every line was written for this game: no
 engine, no library, no downloaded assets, no network requests.
@@ -33,7 +35,8 @@ after checking that the screenshot set matches `shots.json`.
 | F / V | flaps down / up (0, 1, 2) |
 | G | gear up / down |
 | B (hold) | wheel brakes |
-| Space | release a supply crate |
+| Space | release a crate, water load or mail bag |
+| Mission board: W / S, A / D | choose the mission, choose the airframe |
 | C | chase view / cockpit view |
 | P or Esc | pause (R restarts, Esc goes to the board) |
 | M | sound on / off |
@@ -47,6 +50,27 @@ after checking that the screenshot set matches `shots.json`.
 4. **Long Ferry** (ferry and landing): take off from Vermilion Field on 52 L, fly 7 km to Saltpan Strip and land there. The landing is scored.
 5. **Kettle Medevac** (short-field landing, dusk): a 560 m gravel strip on a mesa top, with a 45 % damaged engine and a crosswind.
 6. **Dust Survey** (beacon survey, dust storm): overfly five beacons low, in any order, through heavy gusts and short visibility.
+7. **Night Mail** (night landing): join a right-hand downwind in the dark and land on Vermilion between its edge lights.
+8. **Dead Stick** (engine-out glide): the engine is dead 2,100 ft above the field. Hold best glide and make any strip.
+9. **Crosswind Circuit** (pattern work, gusty morning): fly the crosswind, downwind and base gates at their heights, then land in a 17 kt crosswind.
+10. **Brush Fire** (water bombing, golden hour): scoop water from the river and put out three fires on the north gorge terraces.
+11. **Canyon Mail** (mail drops, dawn): throw mail bags onto four camps on the rim terraces, low and slow.
+12. **Lead and Wing** (formation): hold the wing slot behind a Condor lead around a four-leg route for 150 s.
+
+## Airframes
+
+| Airframe | Role | Stall (clean / flaps) | Cruise | Fuel | Character |
+| --- | --- | --- | --- | --- | --- |
+| Heron U-7 | high-wing utility | 54 / 50 kt | 101 kt | 180 L | steady, retractable gear |
+| Kestrel T-2 | low-wing trainer | 49 / 45 kt | 93 kt | 120 L | light, quick roll, fixed gear |
+| Condor B-9 | light twin | 61 / 56 kt | 121 kt | 300 L | heavy, fast, slow roll, two engines |
+
+## Feats
+
+Twenty named feats, shown on the board and the debrief with progress bars. Examples: three greased
+landings, a landing on the centre line, a clean gorge run, a bullseye drop, a dead-stick
+landing, all three fires out, all mail delivered, 150 s on the wing, and type-rated on all three
+airframes.
 
 ## What the flying asks of you
 
@@ -74,7 +98,7 @@ Everything is under `game/src/`, with one job per file:
 - `missions/` (one file per mission plus the shared gate rules and the catalog)
 - `session/` (the sortie loop, status callouts, saved progress)
 - `world/` (heightmap, strata colours, terrain mesh, river, canyon path, airfields, runway mesh, PAPI, rings, drop zone, crates, beacons, spires, scrub, buildings, atmospheres)
-- `aircraft/` (fuselage, wings, tail, propeller, landing gear, livery, shadow, assembler)
+- `aircraft/` (fuselage, wings, tail, propeller, landing gear, livery, shadow, one model file per airframe, assembler)
 - `render/` and `camera/` (GL setup, shaders, mesh builder, renderer, scene draws, chase and cockpit cameras)
 - `hud/` (readouts, attitude indicator, heading tape, systems panel, mission panel, callouts, minimap, target marker, dial gauges, cockpit panel, layout)
 - `screens/` (title, mission board, pause, debrief)
@@ -93,7 +117,9 @@ standard library only.
 
 - `flight-check.mjs` (stability, stall, dive recovery)
 - `landing-check.mjs` (autopilot landings on every strip)
-- `session-check.mjs` (a full ferry sortie and every mission)
+- `session-check.mjs` (a full ferry sortie and every mission in every airframe)
+- `mission-check.mjs` (scripted pilots fly the six newer missions to the end in all three airframes)
+- `terrain-probe.mjs` (height profiles used to place strips, fires and camps)
 - `play-basic.json` (a scripted keyboard play-test, run with `node tools/shoot.mjs --play tools/play-basic.json`)
 
 ---
