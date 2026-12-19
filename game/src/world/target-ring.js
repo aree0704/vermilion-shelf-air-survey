@@ -29,10 +29,13 @@ export function ringMatrix(ring) {
 }
 
 /** Draw items for a ring list with the index of the next ring to fly. */
-export function ringDraws(mesh, rings, nextIndex, time) {
+export function ringDraws(mesh, rings, nextIndex, time, eye) {
   const draws = [];
   rings.forEach((ring, index) => {
     const model = ringMatrix(ring);
+    // A gate just flown through would wrap the chase camera: hide passed gates close to the eye.
+    const near = eye && Math.hypot(ring.x - eye[0], ring.y - eye[1], ring.z - eye[2]) < 300;
+    if (index < nextIndex && near) return;
     if (index < nextIndex) draws.push({ mesh, model: mat4Multiply(model, mat4Scale(0.6, 0.6, 0.6)), tint: [0.3, 1, 0.45], emissive: 0.5 });
     else if (index === nextIndex) {
       const pulse = 1 + Math.sin(time * 4) * 0.04;

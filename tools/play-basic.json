@@ -1,0 +1,20 @@
+{
+  "query": "?seed=7",
+  "steps": [
+    { "wait": 1.5, "probe": true },
+    { "keys": ["Enter"], "wait": 0.5, "probe": true },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["KeyS"], "wait": 0.3 },
+    { "keys": ["Enter"], "wait": 1.0, "probe": true },
+    { "keys": ["ShiftLeft"], "hold": 2.5, "probe": true },
+    { "wait": 12, "probe": true },
+    { "keys": ["KeyS"], "hold": 1.2, "wait": 4, "probe": true },
+    { "keys": ["KeyG"], "wait": 1, "probe": true },
+    { "keys": ["KeyC"], "wait": 1, "shot": "cockpit-live.jpg" },
+    { "keys": ["KeyP"], "wait": 0.5, "probe": true, "shot": "paused.jpg" },
+    { "keys": ["KeyP"], "wait": 0.5 },
+    { "keys": ["KeyW"], "hold": 4, "wait": 8, "probe": true, "shot": "after-dive.jpg" },
+    { "wait": 4, "probe": true, "shot": "end.jpg" }
+  ]
+}

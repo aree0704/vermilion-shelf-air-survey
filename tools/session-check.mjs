@@ -1,7 +1,7 @@
 // Headless sortie test: runs the LONG FERRY final approach through the real flight session (the
 // same code the game and the debrief screenshot use) and traces the touchdown and rollout.
 import { createFlightSession, stepSession } from '../game/src/session/flight-session.js';
-import { missionById } from '../game/src/missions/mission-catalog.js';
+import { missionById, MISSIONS } from '../game/src/missions/mission-catalog.js';
 import { approachControls, finalApproachPoint } from '../game/src/flight/autopilot.js';
 import { getAirfield, runwayLocal } from '../game/src/world/airfields.js';
 import { createHeightmap } from '../game/src/world/terrain-heightmap.js';
@@ -30,3 +30,13 @@ for (let i = 0; i < 60 * 150 && !session.outcome; i += 1) {
   wasGround = plane.onGround;
 }
 console.log('outcome', session.outcome && session.outcome.result, session.outcome && session.outcome.reason);
+
+// Every mission, 45 s hands-off: no exception, no NaN, and a sensible start.
+for (const mission of MISSIONS) {
+  const s = createFlightSession(mission, { heightmap });
+  const hud0 = mission.hud(s.state, s.plane);
+  for (let i = 0; i < 60 * 45 && !s.outcome; i += 1) stepSession(s, { pitch: 0, roll: 0, yaw: 0 }, STEP);
+  const pl = s.plane;
+  const ok = pl.position.every(Number.isFinite) && Number.isFinite(pl.airspeed);
+  console.log(`${mission.id.padEnd(15)} start AGL ${Math.round(pl.position[1] - heightmap.surfaceAt(pl.position[0], pl.position[2]))}m now ${s.outcome ? s.outcome.result + ': ' + s.outcome.reason : 'flying'} fuel ${pl.fuel.toFixed(1)} finite=${ok} counter="${hud0.counter}"`);
+}

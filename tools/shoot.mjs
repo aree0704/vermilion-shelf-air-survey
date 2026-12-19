@@ -20,9 +20,11 @@ const MAX_BYTES = 256 * 1024;
 const args = process.argv.slice(2);
 let outDir = join(root, 'screenshots');
 let playFile = null;
+let sheet = false;
 const adhoc = [];
 for (let i = 0; i < args.length; i += 1) {
   if (args[i] === '--out') outDir = join(root, args[++i]);
+  else if (args[i] === '--sheet') sheet = true;
   else if (args[i] === '--play') playFile = args[++i];
   else {
     const eq = args[i].indexOf('=');
@@ -107,7 +109,21 @@ async function main() {
 
   const evaluate = async (expression) => (await page.send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
 
-  if (playFile) {
+  if (sheet) {
+    // The judge's view: the cover fitted in 768x480, the other frames in a row of small cells.
+    const files = shots.map((s) => join(outDir, s.name));
+    const uri = (file) => 'data:image/jpeg;base64,' + readFileSync(file).toString('base64');
+    const html = `<body style="margin:0;background:#fff;width:768px"><img src="${uri(files[0])}" style="width:768px;height:432px;display:block">` +
+      `<div style="display:flex">${files.slice(1).map((f) => `<img src="${uri(f)}" style="width:256px;height:144px">`).join('')}</div></body>`;
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 768, height: 576, deviceScaleFactor: 1, mobile: false });
+    const frame = await page.send('Page.getFrameTree');
+    await page.send('Page.setDocumentContent', { frameId: frame.frameTree.frame.id, html });
+    await sleep(500);
+    const data = Buffer.from((await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 })).data, 'base64');
+    mkdirSync(join(root, 'out'), { recursive: true });
+    writeFileSync(join(root, 'out', 'contact-sheet.jpg'), data);
+    console.log('saved out/contact-sheet.jpg');
+  } else if (playFile) {
     await runPlayScript(page, evaluate, JSON.parse(readFileSync(join(root, playFile), 'utf8')));
   } else {
     mkdirSync(outDir, { recursive: true });

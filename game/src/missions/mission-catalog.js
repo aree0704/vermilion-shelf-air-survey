@@ -11,8 +11,10 @@ import { rimSurvey } from './rim-survey.js';
 import { supplyDrop } from './supply-drop.js';
 import { gorgeRun } from './gorge-run.js';
 import { longFerry } from './long-ferry.js';
+import { kettleMedevac } from './kettle-medevac.js';
+import { dustSurvey } from './dust-survey.js';
 
-export const MISSIONS = [rimSurvey, supplyDrop, gorgeRun, longFerry];
+export const MISSIONS = [rimSurvey, supplyDrop, gorgeRun, longFerry, kettleMedevac, dustSurvey];
 
 export function missionById(id) {
   return MISSIONS.find((mission) => mission.id === id) || MISSIONS[0];

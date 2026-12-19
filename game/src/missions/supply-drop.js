@@ -25,6 +25,7 @@ export const supplyDrop = {
   place: 'BUTTE CAMP TERRACE',
   atmosphere: 'afternoon',
   goal: 'CARGO DROP',
+  short: 'CARGO',
   targetLabel: 'CAMP',
   objective: 'Drop 3 crates on the camp target',
   briefing: [

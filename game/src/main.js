@@ -59,6 +59,7 @@ const game = {
   sound: null,
   framing: null,
 };
+game.demo = createDemo();
 
 // ---- the title and board flyby: a demo plane cruising the gorge on autopilot ----
 
@@ -166,7 +167,7 @@ function hudTransform() {
 function roster() {
   return MISSIONS.map((mission) => {
     const record = progress.get(mission.id) || {};
-    return { name: mission.name, goal: mission.goal, best: record.best || 0, completed: !!record.completed };
+    return { name: mission.name, goal: mission.short || mission.goal, best: record.best || 0, completed: !!record.completed };
   });
 }
 
@@ -188,7 +189,7 @@ function render() {
     const framing = game.framing || (game.screen === 'title' || game.screen === 'board' ? { distance: 20, height: 5, side: 7 } : null);
     camera = updateChaseCamera(chase, plane, world.heightmap.surfaceAt, 1 / 60, false, framing);
   }
-  const extra = flying ? mission.draws(game.session.state, world.assets, game.session.elapsed) : [];
+  const extra = flying ? mission.draws(game.session.state, world.assets, game.session.elapsed, camera.eye) : [];
   const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, extra, time: game.time });
   const viewProj = renderer.render(draws, camera, atmosphere, width, height, flying ? game.session.elapsed : game.time);
 

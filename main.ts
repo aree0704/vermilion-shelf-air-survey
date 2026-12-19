@@ -1,18 +1,20 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Hands in Vermilion Shelf Air Survey (Node 22, standard library only): a flight game in raw
+// WebGL2 and Web Audio, written from scratch, in which a survey bush plane flies six missions over
+// the terraced red canyons of the Vermilion Shelf (ring course, cargo drop, low-level gorge run,
+// fuel-limited ferry, short-field medevac, dust-storm beacon survey) with a flight model where
+// throttle, stall and bank matter, fuel and damage, scored landings, crash reports, and chase and
+// cockpit views. The game is this directory's game/ folder, plain static files a desktop browser
+// loads offline (game/index.html and its ES modules under game/src/, no library and no network
+// request). This program copies game/ and screenshots/ from beside this file to /output and writes
+// /output/dossier.json, the summary the judge reads, with the vendored make.fun library. Before it
+// writes anything it checks that screenshots/ holds the 3 or 4 JPEG frames shots.json names.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// Serve it locally with `node serve.ts`, then open http://localhost:8080. Retake the screenshots
+// with `node tools/shoot.mjs` (headless Chromium driven over the DevTools protocol).
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +23,34 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+/**
+ * This game's own check: shots.json names 3 or 4 frames, every one is in screenshots/ as a JPEG,
+ * and nothing else is there. Returns the problems found (empty when the set is complete).
+ */
+function screenshotProblems(root: string): string[] {
+  const problems: string[] = [];
+  const shotsFile = join(root, 'shots.json');
+  if (!existsSync(shotsFile)) return ['shots.json is missing'];
+  const listed = (JSON.parse(readFileSync(shotsFile, 'utf8')) as { name: string; query: string }[]).map((s) => s.name);
+  if (listed.length < 3 || listed.length > 4) problems.push(`shots.json names ${listed.length} screenshots (3 or 4 wanted)`);
+  const present = existsSync(join(root, 'screenshots')) ? readdirSync(join(root, 'screenshots')).filter((n) => !n.startsWith('.')).sort() : [];
+  for (const name of listed) {
+    if (!present.includes(name)) problems.push(`screenshots/${name} named in shots.json is missing`);
+    else {
+      const head = readFileSync(join(root, 'screenshots', name)).subarray(0, 3);
+      if (!(head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff)) problems.push(`screenshots/${name} is not a JPEG`);
+    }
+  }
+  for (const name of present) if (!listed.includes(name)) problems.push(`screenshots/${name} is not named in shots.json`);
+  return problems;
+}
+
+const shotProblems = screenshotProblems(here);
+if (shotProblems.length > 0) {
+  console.error('main.ts: the screenshot set is not complete:\n' + shotProblems.map((p) => `  ${p}`).join('\n'));
+  process.exit(1);
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });

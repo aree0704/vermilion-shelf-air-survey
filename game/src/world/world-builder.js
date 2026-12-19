@@ -13,6 +13,7 @@ import { buildRingMesh } from './target-ring.js';
 import { buildCrateMesh, buildCanopyMesh } from './cargo-crate.js';
 import { buildDropZoneMesh } from './drop-zone.js';
 import { getCamp } from './camps.js';
+import { buildBeaconMesh } from './survey-beacon.js';
 import { buildAircraftMeshes } from '../aircraft/aircraft-mesh.js';
 import { buildShadowMesh } from '../aircraft/aircraft-shadow.js';
 
@@ -40,6 +41,7 @@ export function buildWorld(gl, seed) {
     assets: {
       ring: buildRingMesh(gl),
       crate: buildCrateMesh(gl),
+      beacon: buildBeaconMesh(gl),
       canopy: buildCanopyMesh(gl),
       dropZone(id) {
         if (!dropZones.has(id)) dropZones.set(id, buildDropZoneMesh(gl, getCamp(id), heightmap));

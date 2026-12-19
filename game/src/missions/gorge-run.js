@@ -17,6 +17,7 @@ export const gorgeRun = {
   place: 'LOWER VERMILION GORGE',
   atmosphere: 'dusk',
   goal: 'LOW-LEVEL RUN',
+  short: 'LOW RUN',
   objective: 'Six gates below the rim line',
   briefing: [
     'Run the lower gorge southbound before dark.',
@@ -72,8 +73,8 @@ export const gorgeRun = {
       progress: state.rings.map((r) => r.result),
     };
   },
-  draws(state, assets, time) {
-    return ringDraws(assets.ring, state.rings, state.next, time);
+  draws(state, assets, time, eye) {
+    return ringDraws(assets.ring, state.rings, state.next, time, eye);
   },
   score(state, plane, elapsed) {
     const passed = ringsPassed(state);

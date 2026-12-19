@@ -17,6 +17,7 @@ export const rimSurvey = {
   place: 'VERMILION GORGE',
   atmosphere: 'golden',
   goal: 'RING COURSE',
+  short: 'RINGS',
   objective: 'Fly all 8 survey gates down the gorge',
   briefing: [
     'The survey crew needs a photo line down the gorge.',
@@ -61,8 +62,8 @@ export const rimSurvey = {
       progress: state.rings.map((r) => r.result),
     };
   },
-  draws(state, assets, time) {
-    return ringDraws(assets.ring, state.rings, state.next, time);
+  draws(state, assets, time, eye) {
+    return ringDraws(assets.ring, state.rings, state.next, time, eye);
   },
   score(state, plane, elapsed) {
     const timeBonus = Math.max(0, Math.round((TIME_PAR - elapsed) * 3));

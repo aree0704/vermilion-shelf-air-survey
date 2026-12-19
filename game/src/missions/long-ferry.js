@@ -13,6 +13,7 @@ export const longFerry = {
   place: 'SALTPAN STRIP',
   atmosphere: 'afternoon',
   goal: 'FERRY AND LANDING',
+  short: 'FERRY',
   objective: 'Fly to Saltpan Strip and land',
   targetField: 'saltpan',
   targetLabel: 'SALTPAN',
