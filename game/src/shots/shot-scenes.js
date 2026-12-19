@@ -9,7 +9,7 @@ import { STEP } from '../core/config.js';
 import { createFlightSession, stepSession } from '../session/flight-session.js';
 import { missionById } from '../missions/mission-catalog.js';
 import { cruiseControls, approachControls, finalApproachPoint } from '../flight/autopilot.js';
-import { getAirfield } from '../world/airfields.js';
+import { getAirfield, runwayThreshold } from '../world/airfields.js';
 import { cross, normalize } from '../core/math3d.js';
 import { createAircraft } from '../flight/aircraft-state.js';
 import { HERON } from '../flight/airframe-heron.js';
@@ -104,8 +104,48 @@ export function stageShot(name, world) {
     session.plane.fuel = 30;
     session.elapsed = 162;
     placeOnFinal(session.plane, field, 2300, 33);
-    flyApproach(session, field, 60 * 52);
+    // Short final: stop 110 m before the threshold so the runway fills the windscreen.
+    const [tx, tz] = runwayThreshold(field);
+    flyApproach(session, field, 60 * 90, (s) => Math.hypot(s.plane.position[0] - tx, s.plane.position[2] - tz) < 110);
     return { screen: 'flight', session, cockpit: true, records: PILOT_RECORD };
+  }
+  if (name === 'turn') {
+    // CROSSWIND CIRCUIT in the yellow Kestrel on a bright morning: three gates flown, rolling
+    // right toward the BASE gate a few hundred metres ahead, the sun on the wings.
+    const session = createFlightSession(missionById('crosswind-circuit'), world, KESTREL);
+    const state = session.state;
+    state.rings.forEach((ring, index) => { if (index < 3) ring.result = 'pass'; });
+    state.next = 3;
+    state.points = 3 * 150;
+    session.elapsed = 214;
+    const ring = state.rings[3];
+    const plane = session.plane;
+    const approach = ring.heading + Math.PI;
+    const back = [Math.sin(approach), -Math.cos(approach)];
+    const start = [ring.x + back[0] * 190 + back[1] * 40, ring.z + back[1] * 190 - back[0] * 40];
+    const heading = ring.heading - 0.55;
+    plane.position = [start[0], ring.y + 14, start[1]];
+    plane.forward = normalize([Math.sin(heading), 0, -Math.cos(heading)]);
+    plane.right = normalize(cross(plane.forward, [0, 1, 0]));
+    plane.up = cross(plane.right, plane.forward);
+    plane.velocity = plane.forward.map((v) => v * 43);
+    plane.gearDown = true;
+    plane.flaps = 1;
+    plane.throttle = 0.6;
+    plane.fuel = 46;
+    for (let i = 0; i < 60 * 6; i += 1) {
+      const controls = cruiseControls(plane, { x: ring.x, z: ring.z, altitude: ring.y, speed: 42, maxBank: 0.6 });
+      stepSession(session, controls, STEP);
+      if (i > 40 && Math.abs(plane.right[1]) > 0.42) break;
+    }
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 14, height: 3.4, side: 4.5, lookAhead: 34, lookUp: 0 } };
+  }
+  if (name === 'crash') {
+    // GORGE RUN flown hands-off into the canyon wall: the frame right after ground contact.
+    const session = createFlightSession(missionById('gorge-run'), world);
+    for (let i = 0; i < 60 * 120 && !session.plane.crashed; i += 1) stepSession(session, { pitch: 0, roll: 0.15, yaw: 0 }, STEP);
+    for (let i = 0; i < 20; i += 1) stepSession(session, { pitch: 0, roll: 0, yaw: 0 }, STEP);
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD };
   }
   if (name === 'gorge') {
     const session = createFlightSession(missionById('gorge-run'), world);

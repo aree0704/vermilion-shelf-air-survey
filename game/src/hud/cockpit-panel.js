@@ -5,7 +5,7 @@
 import { COLORS, FONT_VALUE, lamp, text, roundRect } from './hud-style.js';
 import { drawDial, drawHeadingDial } from './dial-gauges.js';
 import { drawAttitudeIndicator } from './attitude-indicator.js';
-import { drawGlideslopeIndicator } from './glideslope-indicator.js';
+import { drawGlideslopeIndicator, approachDeviation } from './glideslope-indicator.js';
 import { UNITS } from '../core/config.js';
 import { isFuelLow, fuelSpec } from '../flight/fuel.js';
 import { noseHeading } from '../flight/aircraft-state.js';
@@ -118,6 +118,16 @@ export function drawCockpitPanel(ctx, plane, w, h, bearing, approachField) {
   lamp(ctx, ax, ay + 30, 98, 24, 'STALL', plane.stall > 0.25, COLORS.bad);
   lamp(ctx, ax, ay + 60, 98, 24, 'LOW FUEL', isFuelLow(plane), COLORS.warn);
   lamp(ctx, ax, ay + 90, 98, 24, `FLAPS ${plane.flaps}`, plane.flaps > 0, COLORS.info);
+  // Second column: the approach state the chase view shows as banners, folded into lamps.
+  const dev = approachField && !plane.onGround ? approachDeviation(approachField, plane) : null;
+  const bx = ax + 106;
+  const slopeOk = dev && Math.abs(dev.glide) < 0.6;
+  lamp(ctx, bx, ay, 98, 24, !dev ? 'SLOPE' : slopeOk ? 'ON SLOPE' : dev.glide > 0 ? 'SLOPE HIGH' : 'SLOPE LOW', !!dev, slopeOk ? COLORS.good : COLORS.warn);
+  const lineOk = dev && Math.abs(dev.loc) < 0.6;
+  lamp(ctx, bx, ay + 30, 98, 24, !dev || lineOk ? 'ON LINE' : dev.loc > 0 ? 'LINE ◀' : 'LINE ▶', !!dev, lineOk ? COLORS.good : COLORS.warn);
+  const engineBad = !plane.engineRunning || plane.damage.engine > 50;
+  lamp(ctx, bx, ay + 60, 98, 24, plane.engineRunning ? 'ENGINE HOT' : 'ENGINE OFF', engineBad, COLORS.bad);
+  lamp(ctx, bx, ay + 90, 98, 24, 'BRAKES', !!plane.brakes, COLORS.warn);
   // Levers on the left: throttle, flaps.
   const lx = left - r * 2.1;
   drawLever(ctx, lx, top + 50, h - top - 100, plane.throttle, `THR ${Math.round(plane.throttle * 100)}`, '#1b1b1b');

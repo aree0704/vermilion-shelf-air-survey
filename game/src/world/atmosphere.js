@@ -109,7 +109,7 @@ ATMOSPHERES.night = {
 };
 ATMOSPHERES.crosswind = {
   label: 'MORNING · CROSSWIND',
-  sunDir: normalize([0.6, 0.45, 0.45]),
+  sunDir: normalize([-0.35, 0.8, -0.4]),
   sunColor: rgb(0xfff0d8),
   zenith: rgb(0x2f7cc8),
   horizon: rgb(0xd8e8ee),

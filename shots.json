@@ -1,6 +1,6 @@
 [
   { "name": "1-rim-survey-chase.jpg", "query": "?shot=cover&seed=7" },
   { "name": "2-saltpan-final-cockpit.jpg", "query": "?shot=final&seed=7" },
-  { "name": "3-gorge-run-dusk.jpg", "query": "?shot=gorge&seed=7" },
-  { "name": "4-ferry-debrief.jpg", "query": "?shot=debrief&seed=7" }
+  { "name": "3-crosswind-kestrel-turn.jpg", "query": "?shot=turn&seed=7" },
+  { "name": "4-mission-board.jpg", "query": "?shot=board&seed=7" }
 ]
