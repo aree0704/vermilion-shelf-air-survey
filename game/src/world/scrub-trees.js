@@ -15,8 +15,8 @@ export function buildScrubMesh(gl, heightmap, seed) {
   const random = createRandom(seed * 13 + 5);
   const data = createMeshData();
   let placed = 0;
-  for (let tries = 0; tries < 9000 && placed < 900; tries += 1) {
-    const riverside = random() < 0.45;
+  for (let tries = 0; tries < 30000 && placed < 2800; tries += 1) {
+    const riverside = random() < 0.15;
     let x, z;
     if (riverside) {
       z = (random() - 0.5) * 9600;

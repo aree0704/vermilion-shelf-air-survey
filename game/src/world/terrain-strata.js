@@ -1,7 +1,9 @@
-// Colours of the ground: banded rock strata on the risers and cliffs; on the flat terrace tops one
-// colour family whose hue drifts slowly with height and moisture while facets vary only in
-// lightness; pale shingle at the water's edge. One palette per look.
+// Colours of the ground, zoned by height above the river and slope (see terrain-zones.js) and kept
+// in one painted palette: wet sand and pale sand banks at the water, a green riparian strip, sage
+// scrub on the valley floor, horizontal red and cream strata on the cliffs, and a pale dry rim on
+// the terrace tops. Inside a zone facets vary in lightness and a little in hue; zone edges blend.
 import { valueNoise } from '../core/random.js';
+import { zoneOf, ZONE_LIMITS } from './terrain-zones.js';
 
 function rgb(hex) {
   return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
@@ -9,37 +11,37 @@ function rgb(hex) {
 
 const PALETTES = {
   mesa: {
-    strata: [0xb4512c, 0xd08a4c, 0xe5bf8a, 0x8c3a28, 0xc8683e, 0xdca06a, 0x9e4630].map(rgb),
-    tops: [0xc9a46c, 0xa8a26a, 0xd8b680].map(rgb),
-    // Flat ground runs from a sage-ochre on the moist low ground to warm sand on the high terraces.
-    topMoist: rgb(0xa88a56),
-    topDry: rgb(0xdca466),
-    scrub: rgb(0x7f8a52),
-    valley: rgb(0x6c8a46),
-    shore: rgb(0xd9c9a0),
-    basin: rgb(0xc89a68),
-    bandHeight: 26,
+    // Alternating red and cream layers, as on terraced sandstone.
+    strata: [0xb2452a, 0xe9cf9c, 0xc2603a, 0x9a3a26, 0xf1dcb0, 0xcf7d4c, 0xa84a2e, 0xdcb382].map(rgb),
+    rimMoist: rgb(0xb98e5e),
+    rimDry: rgb(0xd8ad78),
+    floor: rgb(0x9aa060),
+    riparian: rgb(0x4f8a34),
+    riparianDeep: rgb(0x3c7430),
+    sand: rgb(0xf0e0b4),
+    wet: rgb(0xb8ab88),
+    bandHeight: 15,
   },
   fjord: {
     strata: [0x5e6468, 0x6f7472, 0x4f5558, 0x7a7c74].map(rgb),
-    tops: [0x3f6a3a, 0x4d7a40, 0x35583a].map(rgb),
-    topMoist: rgb(0x35583a),
-    topDry: rgb(0x58804a),
-    scrub: rgb(0x2f5030),
-    valley: rgb(0x557a3e),
-    shore: rgb(0xa9a28a),
-    basin: rgb(0x4a6a44),
+    rimMoist: rgb(0x35583a),
+    rimDry: rgb(0x58804a),
+    floor: rgb(0x4a6a44),
+    riparian: rgb(0x557a3e),
+    riparianDeep: rgb(0x3f6a3a),
+    sand: rgb(0xa9a28a),
+    wet: rgb(0x6e6a5c),
     bandHeight: 40,
   },
   cinder: {
     strata: [0x2b2624, 0x3a3230, 0x4a3a34, 0x221e1e, 0x5a4034].map(rgb),
-    tops: [0x4a5a32, 0x3a3a30, 0x56603a].map(rgb),
-    topMoist: rgb(0x3a3a30),
-    topDry: rgb(0x56603a),
-    scrub: rgb(0x46603a),
-    valley: rgb(0x58743c),
-    shore: rgb(0x1e1c1c),
-    basin: rgb(0x3a3430),
+    rimMoist: rgb(0x3a3a30),
+    rimDry: rgb(0x56603a),
+    floor: rgb(0x46603a),
+    riparian: rgb(0x58743c),
+    riparianDeep: rgb(0x46603a),
+    sand: rgb(0x3a3430),
+    wet: rgb(0x1e1c1c),
     bandHeight: 18,
   },
 };
@@ -53,30 +55,71 @@ export function getStrataPalette(look) {
  * (1 = flat), above water level `water`.
  */
 export function groundColor(palette, x, h, z, ny, water, seed) {
-  const grain = 0.88 + valueNoise(x / 37, z / 37, seed + 11) * 0.2;
-  if (h < water + 3) return scaleColor(palette.shore, grain);
-  // Flat ground is one colour family: the hue drifts slowly from the moist low ground to the dry
-  // high terraces (and with a wide moisture field), while neighbouring facets differ only in
-  // lightness (the grain) and scrub shows as a slight darkening, never a new colour.
-  const height = Math.min(1, Math.max(0, (h - water - 20) / 380));
-  const moisture = valueNoise(x / 1600, z / 1600, seed + 21) - 0.5;
-  const nearWater = Math.min(1, Math.max(0, (h - water - 6) / 70));
-  const dryness = Math.min(1, Math.max(0, (0.3 + height * 0.65 - moisture * 0.55) * (0.35 + 0.65 * nearWater)));
-  const scrub = Math.max(0, valueNoise(x / 90, z / 90, seed + 23) - 0.55) * 0.22;
-  const flat = scaleColor(mixColor(palette.topMoist, palette.topDry, dryness), grain * (1 - scrub));
-  if (ny > 0.9) return flat;
-  const rock = strataColor(palette, x, h, z, ny, grain, seed);
-  // Gentle slopes fade from the flat colour into the rock bands instead of flipping to them.
-  if (ny > 0.78) return mixColor(rock, flat, (ny - 0.78) / 0.12);
-  return rock;
+  const shade = groundShade(palette, x, h, z, ny, water, seed);
+  return [shade[0], shade[1], shade[2]];
 }
 
-function strataColor(palette, x, h, z, ny, grain, seed) {
-  const wobble = (valueNoise(x / 600, z / 600, seed + 31) - 0.5) * palette.bandHeight * 1.6;
+/**
+ * Like groundColor, plus a fourth value: how much of the face is cliff (0..1). The terrain shader
+ * paints that share as horizontal strata from the world height, so the layers stay level across
+ * the triangles instead of following them.
+ */
+export function groundShade(palette, x, h, z, ny, water, seed) {
+  const grain = 0.9 + valueNoise(x / 23, z / 23, seed + 11) * 0.18;
+  const zone = zoneOf(h, ny, water);
+  if (zone === 'wet') return [...scaleColor(palette.wet, grain), 0];
+  if (zone === 'cliff') return [...strataColor(palette, x, h, z, ny, grain, seed), 1];
+  const flat = flatColor(palette, zone, x, h, z, water, grain, seed);
+  // Gentle slopes between flat ground and the cliffs fade into the rock bands.
+  if (ny < ZONE_LIMITS.flatSlope) {
+    const t = (ny - ZONE_LIMITS.cliffSlope) / (ZONE_LIMITS.flatSlope - ZONE_LIMITS.cliffSlope);
+    return [...flat, 1 - t];
+  }
+  return [...flat, 0];
+}
+
+/** Pack a groundShade into a vertex colour: the cliff share rides on red in steps of 4. */
+export function packShade(shade) {
+  const q = Math.round(Math.min(1, Math.max(0, shade[3])) * 8);
+  return [Math.min(shade[0], 3.9) + 4 * q, shade[1], shade[2]];
+}
+
+function flatColor(palette, zone, x, h, z, water, grain, seed) {
+  const above = h - water;
+  const tint = valueNoise(x / 140, z / 140, seed + 25);
+  if (zone === 'sand') return scaleColor(palette.sand, grain);
+  if (zone === 'riparian') {
+    const green = mixColor(palette.riparianDeep, palette.riparian, tint);
+    // The top of the strip fades into the sage floor.
+    return scaleColor(mixColor(green, palette.floor, smoothFade(above, ZONE_LIMITS.riparian - 5, ZONE_LIMITS.riparian)), grain);
+  }
+  if (zone === 'floor') {
+    const sage = mixColor(palette.floor, palette.riparian, Math.max(0, tint - 0.6) * 0.8);
+    return scaleColor(mixColor(sage, palette.rimMoist, smoothFade(above, ZONE_LIMITS.floor - 14, ZONE_LIMITS.floor)), grain);
+  }
+  // Rim: one pale family whose hue drifts slowly with height and moisture.
+  const height = Math.min(1, Math.max(0, (above - 60) / 420));
+  const moisture = valueNoise(x / 1600, z / 1600, seed + 21) - 0.5;
+  const dryness = Math.min(1, Math.max(0, 0.35 + height * 0.6 - moisture * 0.6));
+  const scrub = Math.max(0, valueNoise(x / 70, z / 70, seed + 23) - 0.6) * 0.25;
+  // Patches of sage scrub and bare caprock break up the open ground.
+  const sage = smoothFade(valueNoise(x / 260, z / 260, seed + 27), 0.58, 0.78) * 0.55;
+  const rimColor = mixColor(mixColor(palette.rimMoist, palette.rimDry, dryness), palette.floor, sage);
+  return scaleColor(rimColor, grain * (1 - scrub));
+}
+
+function smoothFade(v, a, b) {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Horizontal strata: the band index follows height with only a slow, small wobble. */
+export function strataColor(palette, x, h, z, ny, grain, seed) {
+  const wobble = (valueNoise(x / 900, z / 900, seed + 31) - 0.5) * palette.bandHeight * 0.9;
   const band = Math.floor((h + wobble) / palette.bandHeight);
   const index = ((band % palette.strata.length) + palette.strata.length) % palette.strata.length;
-  const shade = ny > 0.6 ? 1.04 : 0.94;
-  return scaleColor(palette.strata[index], grain * shade);
+  const shade = ny > 0.6 ? 1.03 : 0.95;
+  return scaleColor(palette.strata[index], (0.94 + (grain - 0.9) * 0.6) * shade);
 }
 
 function scaleColor(c, s) {

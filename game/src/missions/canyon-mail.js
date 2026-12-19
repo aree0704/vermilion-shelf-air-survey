@@ -96,7 +96,11 @@ export const canyonMail = {
       if (delivered >= 3) ctx.finish('success', `${delivered} OF 4 CAMPS SERVED`);
       else ctx.finish('failed', `ONLY ${delivered} OF 4 BAGS ON TARGET: 3 NEEDED`);
     }
-    if (ctx.elapsed > 480) ctx.finish('failed', 'OUT OF TIME');
+    // At the time limit three camps served is still a pass (the rule is 3 of 4).
+    if (ctx.elapsed > 480) {
+      if (delivered >= 3) ctx.finish('success', `TIME UP · ${delivered} OF 4 CAMPS SERVED`);
+      else ctx.finish('failed', `OUT OF TIME · ${delivered} OF 4 BAGS ON TARGET`);
+    }
   },
   hud(state, plane) {
     const next = state.markers.find((m) => !m.delivered);

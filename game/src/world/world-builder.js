@@ -3,7 +3,8 @@
 // canopies, drop zones).
 import { createHeightmap } from './terrain-heightmap.js';
 import { buildTerrainMesh, buildSkirtMesh } from './terrain-mesh.js';
-import { buildWaterMesh } from './water.js';
+import { buildWaterMesh, waterColor } from './water.js';
+import { buildGroundProps } from './ground-props.js';
 import { buildRunwayMeshes } from './runway-mesh.js';
 import { buildPapiMesh } from './papi-lights.js';
 import { buildAirfieldBuildingMesh, buildWindsockMesh } from './airfield-buildings.js';
@@ -25,6 +26,7 @@ export function buildWorld(gl, seed, options = {}) {
   const heightmap = createHeightmap(seed, 'mesa');
   const runways = buildRunwayMeshes(gl);
   const spires = buildSpireMesh(gl, heightmap, seed);
+  const props = buildGroundProps(gl, heightmap, seed);
   const dropZones = new Map();
   const world = {
     seed,
@@ -40,6 +42,9 @@ export function buildWorld(gl, seed, options = {}) {
     spires: spires.mesh,
     spireList: spires.spires,
     scrub: buildScrubMesh(gl, heightmap, seed),
+    props: props.mesh,
+    propCounts: props.placed,
+    waterColor: waterColor(heightmap.look),
     // One mesh set and shadow per airframe type, in its own livery.
     fleet: Object.fromEntries(AIRFRAMES.map((airframe) => {
       const meshes = buildAircraftMeshes(gl, airframe.model, options.livery || airframe.livery);

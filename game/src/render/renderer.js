@@ -19,7 +19,18 @@ export function createRenderer(gl) {
     gl.uniform1f(program.u('uTime'), time);
   }
 
+  let strataUploaded = null;
   function drawItem(item) {
+    gl.uniform1f(lit.u('uStrataOn'), item.strata ? 1 : 0);
+    if (item.strata && item.strata !== strataUploaded) {
+      // Terrain: the rock band colours and their height, for the level strata on the cliffs.
+      const colors = new Float32Array(24);
+      item.strata.strata.slice(0, 8).forEach((c, i) => colors.set(c, i * 3));
+      gl.uniform3fv(lit.u('uStrataColors'), colors);
+      gl.uniform1f(lit.u('uStrataCount'), Math.min(8, item.strata.strata.length));
+      gl.uniform1f(lit.u('uBandHeight'), item.strata.bandHeight);
+      strataUploaded = item.strata;
+    }
     gl.uniformMatrix4fv(lit.u('uModel'), false, item.model || identity);
     gl.uniform3fv(lit.u('uTint'), item.tint || WHITE);
     gl.uniform1f(lit.u('uEmissive'), item.emissive || 0);
@@ -61,11 +72,13 @@ export function createRenderer(gl) {
     gl.depthMask(true);
 
     gl.useProgram(lit.program);
+    strataUploaded = null;
     gl.uniformMatrix4fv(lit.u('uViewProj'), false, viewProj);
     setEnvironment(lit, env, camera, time);
     gl.uniform3fv(lit.u('uSkyFill'), env.skyFill);
     gl.uniform3fv(lit.u('uGroundFill'), env.groundFill);
     gl.uniform3fv(lit.u('uFogColor'), env.fogColor);
+    gl.uniform3fv(lit.u('uHorizon'), env.horizon);
     gl.uniform1f(lit.u('uFogDensity'), env.fogDensity);
     gl.uniform1f(lit.u('uFogHeight'), env.fogHeight === undefined ? 200 : env.fogHeight);
 

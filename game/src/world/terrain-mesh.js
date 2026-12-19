@@ -1,10 +1,18 @@
-// Turns the heightmap into flat-shaded triangles coloured by strata, plus a coarse far skirt so
-// the shelf runs on to the horizon instead of ending at the map edge.
+// Turns the heightmap into flat-shaded triangles coloured by zone, in square chunks with two levels
+// of detail: chunks near the eye use every 20 m grid point (the same triangles the wheels touch),
+// the rest every other point. Each chunk hangs a short skirt from its edges so the seams between
+// fine and coarse chunks never open. Plus a coarse far skirt so the shelf runs on to the horizon.
 import { addTriangle, createMeshData, uploadMesh } from '../render/mesh-builder.js';
 import { CELL, TERRAIN_CELLS, TERRAIN_SIZE, rawHeight } from './terrain-heightmap.js';
-import { getStrataPalette, groundColor } from './terrain-strata.js';
+import { getStrataPalette, groundShade, packShade } from './terrain-strata.js';
 
 const HALF = TERRAIN_SIZE / 2;
+export const CHUNK_CELLS = 32;
+const CHUNKS = TERRAIN_CELLS / CHUNK_CELLS;
+const CHUNK_SIZE = CHUNK_CELLS * CELL;
+const FINE_RADIUS = 1150;
+const FINE_CACHE = 64;
+const SKIRT_DEPTH = 24;
 
 function faceColor(palette, a, b, c, water, seed) {
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
@@ -12,22 +20,93 @@ function faceColor(palette, a, b, c, water, seed) {
   const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
   const len = Math.hypot(nx, ny, nz) || 1;
   const cx = (a[0] + b[0] + c[0]) / 3, cy = (a[1] + b[1] + c[1]) / 3, cz = (a[2] + b[2] + c[2]) / 3;
-  return groundColor(palette, cx, cy, cz, Math.abs(ny / len), water, seed);
+  return packShade(groundShade(palette, cx, cy, cz, Math.abs(ny / len), water, seed));
 }
 
-export function buildTerrainMesh(gl, heightmap) {
-  const palette = getStrataPalette(heightmap.look);
+/** One chunk's triangles at grid step `step` (1 = fine, 2 = coarse), skirt included. */
+function buildChunk(gl, heightmap, palette, ci, cj, step) {
   const data = createMeshData();
   const { heights, n, waterLevel, seed } = heightmap;
   const point = (i, j) => [-HALF + i * CELL, heights[j * n + i], -HALF + j * CELL];
-  for (let j = 0; j < TERRAIN_CELLS; j += 1) {
-    for (let i = 0; i < TERRAIN_CELLS; i += 1) {
-      const a = point(i, j), b = point(i + 1, j), c = point(i, j + 1), d = point(i + 1, j + 1);
+  const i0 = ci * CHUNK_CELLS, j0 = cj * CHUNK_CELLS;
+  for (let j = j0; j < j0 + CHUNK_CELLS; j += step) {
+    for (let i = i0; i < i0 + CHUNK_CELLS; i += step) {
+      const a = point(i, j), b = point(i + step, j), c = point(i, j + step), d = point(i + step, j + step);
       addTriangle(data, a, c, b, faceColor(palette, a, c, b, waterLevel, seed));
       addTriangle(data, b, c, d, faceColor(palette, b, c, d, waterLevel, seed));
     }
   }
+  // Skirts: a strip hanging down from each edge, in the colour of the rock bands.
+  const edge = (i, j) => point(i, j);
+  const down = (p) => [p[0], p[1] - SKIRT_DEPTH, p[2]];
+  const skirt = (p, q) => {
+    const color = faceColor(palette, p, q, down(p), waterLevel, seed);
+    addTriangle(data, p, q, down(q), color);
+    addTriangle(data, p, down(q), down(p), color);
+    addTriangle(data, q, p, down(p), color);
+    addTriangle(data, q, down(p), down(q), color);
+  };
+  const i1 = i0 + CHUNK_CELLS, j1 = j0 + CHUNK_CELLS;
+  for (let k = 0; k < CHUNK_CELLS; k += step) {
+    skirt(edge(i0 + k, j0), edge(i0 + k + step, j0));
+    skirt(edge(i0 + k, j1), edge(i0 + k + step, j1));
+    skirt(edge(i0, j0 + k), edge(i0, j0 + k + step));
+    skirt(edge(i1, j0 + k), edge(i1, j0 + k + step));
+  }
   return uploadMesh(gl, data);
+}
+
+function deleteMesh(gl, mesh) {
+  gl.deleteBuffer(mesh.buffer);
+  gl.deleteVertexArray(mesh.vao);
+}
+
+/**
+ * The shelf terrain: coarse chunks built now, fine chunks built when the eye comes near and kept
+ * in a small cache. `draws(eye)` returns the draw items for a frame.
+ */
+export function buildTerrainMesh(gl, heightmap) {
+  const palette = getStrataPalette(heightmap.look);
+  const coarse = [];
+  for (let cj = 0; cj < CHUNKS; cj += 1) {
+    for (let ci = 0; ci < CHUNKS; ci += 1) coarse.push(buildChunk(gl, heightmap, palette, ci, cj, 2));
+  }
+  const fine = new Map();
+  let frame = 0;
+
+  function fineChunk(ci, cj) {
+    const key = cj * CHUNKS + ci;
+    let entry = fine.get(key);
+    if (!entry) {
+      entry = { mesh: buildChunk(gl, heightmap, palette, ci, cj, 1), used: frame };
+      fine.set(key, entry);
+      if (fine.size > FINE_CACHE) {
+        let oldest = null;
+        for (const [k, e] of fine) if (!oldest || e.used < oldest[1].used) oldest = [k, e];
+        deleteMesh(gl, oldest[1].mesh);
+        fine.delete(oldest[0]);
+      }
+    }
+    entry.used = frame;
+    return entry.mesh;
+  }
+
+  function draws(eye) {
+    frame += 1;
+    const items = [];
+    for (let cj = 0; cj < CHUNKS; cj += 1) {
+      for (let ci = 0; ci < CHUNKS; ci += 1) {
+        const x0 = -HALF + ci * CHUNK_SIZE, z0 = -HALF + cj * CHUNK_SIZE;
+        const dx = Math.max(x0 - eye[0], 0, eye[0] - (x0 + CHUNK_SIZE));
+        const dz = Math.max(z0 - eye[2], 0, eye[2] - (z0 + CHUNK_SIZE));
+        const near = Math.hypot(dx, dz) < FINE_RADIUS && eye[1] - heightmap.heightAt(eye[0], eye[2]) < 1500;
+        items.push({ mesh: near ? fineChunk(ci, cj) : coarse[cj * CHUNKS + ci], strata: palette });
+      }
+    }
+    return items;
+  }
+
+  return { draws, coarse, fine, palette };
 }
 
 /** A coarse ring of terrain from the map edge out to 40 km; cells under the map sink out of sight. */

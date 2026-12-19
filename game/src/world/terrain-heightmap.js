@@ -9,7 +9,7 @@ import { AIRFIELDS, runwayLocal } from './airfields.js';
 import { CAMPS } from './camps.js';
 
 export const TERRAIN_SIZE = 10240;
-export const TERRAIN_CELLS = 256;
+export const TERRAIN_CELLS = 512;
 export const CELL = TERRAIN_SIZE / TERRAIN_CELLS;
 const HALF = TERRAIN_SIZE / 2;
 
@@ -28,6 +28,25 @@ function terrace(h, step, sharp) {
   return (base + smoothstep(sharp, 1, f)) * step;
 }
 
+/**
+ * The gorge floor: a river channel meandering inside a flat floor a few metres above the water,
+ * with sand bars in the channel and low hummocks on the banks, where the cottonwoods grow.
+ */
+export function gorgeFloor(x, z, seed) {
+  const water = CANYON.riverLevel;
+  const meander = (valueNoise(z / 520, 3.7, seed + 41) - 0.5) * 36;
+  const a = Math.abs(x - canyonCenterX(z) - meander);
+  const half = 48 + valueNoise(z / 340, 1.3, seed + 43) * 22;
+  if (a < half) {
+    const channel = water - 6 + smoothstep(half * 0.5, half, a) * 5.2;
+    const bar = valueNoise(x / 70, z / 120, seed + 47);
+    return bar > 0.7 ? Math.max(channel, water + 0.4 + (bar - 0.7) * 4) : channel;
+  }
+  const bank = water - 0.8 + smoothstep(half, half + 26, a) * 3.2;
+  const hummock = (valueNoise(x / 60, z / 60, seed + 49) - 0.3) * 2.4;
+  return bank + smoothstep(half + 26, 230, a) * 6 + Math.max(0, hummock) * smoothstep(half + 10, half + 40, a);
+}
+
 /** Raw height before airstrip pads, defined everywhere (also far outside the map). */
 export function rawHeight(x, z, seed, look) {
   const shape = LOOKS[look] || LOOKS.mesa;
@@ -42,8 +61,8 @@ export function rawHeight(x, z, seed, look) {
   const across = Math.abs(x - canyonCenterX(z));
   const wobble = (valueNoise(x / 260, z / 260, seed + 3) - 0.5) * 120;
   const wallT = clamp((across + wobble - CANYON.floorHalfWidth) / (CANYON.wallHalfWidth - CANYON.floorHalfWidth), 0, 1);
-  const floor = CANYON.riverLevel - 14 + smoothstep(0, 0.12, wallT) * 22;
-  const wall = terrace(lerp(floor, h, Math.pow(wallT, 0.8)), shape.terraceStep * 0.8, shape.terraceSharp);
+  const floor = gorgeFloor(x, z, seed);
+  const wall = Math.max(floor, terrace(lerp(floor, h, Math.pow(wallT, 0.8)), shape.terraceStep * 0.8, shape.terraceSharp));
   h = wallT >= 1 ? h : Math.min(h, wall);
   // The far edges fall away into a lower basin, so the shelf reads as a shelf.
   const edge = Math.max(Math.abs(x), Math.abs(z));

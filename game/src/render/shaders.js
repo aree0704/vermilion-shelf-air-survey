@@ -29,6 +29,11 @@ uniform vec3 uSunColor;
 uniform vec3 uSkyFill;
 uniform vec3 uGroundFill;
 uniform vec3 uFogColor;
+uniform vec3 uHorizon;
+uniform float uStrataOn;
+uniform vec3 uStrataColors[8];
+uniform float uStrataCount;
+uniform float uBandHeight;
 uniform float uFogDensity;
 uniform float uFogHeight;
 uniform vec3 uTint;
@@ -58,8 +63,42 @@ void main() {
   float sunLight = max(dot(n, uSunDir), 0.0);
   float hemi = n.y * 0.5 + 0.5;
   vec3 base = vColor * uTint;
+  if (uStrataOn > 0.5) {
+    // Terrain: unpack the cliff share from red and paint level strata by world height, with a
+    // slow wobble and a thin darker seam at the foot of each layer.
+    float q = floor(vColor.r / 4.0);
+    vec3 flatColor = vec3(vColor.r - 4.0 * q, vColor.g, vColor.b);
+    float cliff = q / 8.0;
+    float wob = sin(vWorld.x / 310.0) * sin(vWorld.z / 270.0) * uBandHeight * 0.6 + sin((vWorld.x + vWorld.z) / 97.0) * 1.2;
+    float raw = (vWorld.y + wob) / uBandHeight;
+    float layer = raw + 0.45 * sin(raw * 1.7) + 0.25 * sin(raw * 0.61);
+    float pick = fract(sin(floor(layer) * 12.9898 + 4.1) * 43758.5453);
+    int index = int(min(pick * uStrataCount, uStrataCount - 1.0));
+    vec3 rock = uStrataColors[index] * (0.9 + 0.1 * smoothstep(0.0, 0.14, fract(layer)));
+    base = mix(flatColor, rock, cliff) * uTint;
+  }
+  float foam = 0.0;
+  if (uWater > 0.5) {
+    // Water colour comes from the tint; the vertex colour carries shore (r) and flow (gb).
+    base = uTint;
+    vec2 flow = normalize(vColor.gb * 2.0 - 1.0 + vec2(0.0001));
+    vec2 side = vec2(-flow.y, flow.x);
+    float s = dot(vWorld.xz, flow);
+    float t = dot(vWorld.xz, side);
+    float near = 1.0 - smoothstep(600.0, 2600.0, dist);
+    float lane = sin(t * 0.21 + sin(s * 0.013) * 2.4) * 0.5 + 0.5;
+    float pulse = sin(s * 0.045 - uTime * 2.2 + t * 0.07) * 0.5 + 0.5;
+    float streak = smoothstep(0.86, 0.97, lane) * smoothstep(0.35, 0.9, pulse);
+    base = mix(base, vec3(0.62, 0.86, 0.84), streak * 0.55 * near);
+    base *= 0.92 + 0.1 * vColor.r;
+    float edge = vColor.r + 0.1 * sin(s * 0.21 + uTime * 1.7);
+    foam = smoothstep(0.62, 0.9, edge);
+  }
   vec3 light = uSunColor * sunLight + mix(uGroundFill, uSkyFill, hemi);
+  // Shade side: a cool, soft tint where the sun does not reach (cliff faces turned away).
+  light *= mix(vec3(0.84, 0.9, 1.08), vec3(1.0), smoothstep(0.0, 0.35, sunLight));
   vec3 color = base * light;
+  color = mix(color, vec3(0.97, 0.98, 0.95) * (uSunColor * 0.6 + uSkyFill * 0.7), foam * 0.9);
   if (uSpecular > 0.0) {
     vec3 halfway = normalize(uSunDir + view);
     float spec = pow(max(dot(n, halfway), 0.0), 60.0) * uSpecular;
@@ -70,7 +109,13 @@ void main() {
   float heightFade = exp(-max(vWorld.y - uFogHeight, 0.0) * 0.0009);
   float fog = 1.0 - exp(-dist * uFogDensity * (0.55 + 0.45 * heightFade));
   float sunward = pow(max(dot(-view, uSunDir), 0.0), 6.0);
-  vec3 fogColor = mix(uFogColor, uSunColor * 0.9 + uFogColor * 0.4, sunward * 0.45);
+  // Aerial perspective: far ground loses saturation and lightens towards the horizon sky.
+  float aerial = smoothstep(900.0, 14000.0, dist) * (1.0 - uEmissive);
+  float luma = dot(color, vec3(0.299, 0.587, 0.114));
+  color = mix(color, vec3(luma), aerial * 0.55);
+  vec3 hazeColor = mix(uFogColor, uHorizon, 0.6);
+  color = mix(color, hazeColor, aerial * 0.42);
+  vec3 fogColor = mix(hazeColor, uSunColor * 0.9 + uFogColor * 0.4, sunward * 0.45);
   color = mix(color, fogColor, clamp(fog, 0.0, 1.0) * (1.0 - uEmissive * 0.6));
   outColor = vec4(color, uAlpha);
 }`;
