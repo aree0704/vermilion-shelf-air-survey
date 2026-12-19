@@ -14,15 +14,16 @@ export const FUSELAGE_SECTIONS = [
 ];
 
 export function addFuselage(data, paint) {
-  // Sides 0..7 run around from the lower right; 1-2 and 5-6 are the flanks carrying the stripe.
+  // Sides 0-2 are the upper half (light), 3 and 7 the flanks, 4-6 the belly (dark): a clear light
+  // over dark split that shows the attitude even when the plane is a few pixels long.
   addLoft(data, FUSELAGE_SECTIONS, 8, (ring, side) => {
-    if (side === 6 || side === 5) return ring <= 1 ? paint.trim : paint.body;
-    if (side === 0 || side === 7 || side === 4) return side === 4 && ring >= 2 ? paint.trim : paint.body;
-    if (side === 2 || side === 3) return paint.belly;
+    if (side >= 4 && side <= 6) return paint.belly;
+    if (ring === 0) return paint.accent;
     return paint.body;
   }, true);
-  // Windshield: a sloped glass panel from the cowling top to the cabin roof.
+  // Windshield: a sloped glass panel from the cowling top to the cabin roof, with a sun glint.
   addQuad(data, [-0.6, 1.08, -1.66], [0.6, 1.08, -1.66], [0.52, 0.66, -2.62], [-0.52, 0.66, -2.62], paint.glass);
+  addPanel(data, [-0.42, 1.06, -1.74], [-0.18, 1.07, -1.72], [-0.08, 0.76, -2.45], [-0.3, 0.75, -2.48], paint.glint);
   // Cabin side windows, standing just proud of the skin, split by a door post.
   for (const side of [-1, 1]) {
     const x = side * 0.72;

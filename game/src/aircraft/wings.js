@@ -12,7 +12,8 @@ function wingPoint(side, t, chordFraction) {
 }
 
 export function addWings(data, paint) {
-  const t = 0.14;
+  // A thick wing (and a dark underside edge) so it reads as a solid surface from the chase view.
+  const t = 0.22;
   // Centre section over the cabin roof.
   addSlab(data, [-0.3, WING.rootY, WING.leadingZ + WING.rootChord], [0.3, WING.rootY, WING.leadingZ + WING.rootChord], [0.3, WING.rootY, WING.leadingZ], [-0.3, WING.rootY, WING.leadingZ], t, paint.wing, paint.body);
   for (const side of [-1, 1]) {
@@ -24,7 +25,7 @@ export function addWings(data, paint) {
     for (const [t0, t1, color] of panels) {
       const a = wingPoint(side, t0, 0), b = wingPoint(side, t1, 0);
       const c = wingPoint(side, t1, 0.74), d = wingPoint(side, t0, 0.74);
-      addWingSlab(data, side, a, b, c, d, t, color, paint.body);
+      addWingSlab(data, side, a, b, c, d, t, color, paint.belly);
     }
     // Flap (inboard) and aileron (outboard) along the trailing edge.
     const surfaces = [
@@ -52,8 +53,9 @@ export function addWings(data, paint) {
  * face points up on either side of the aircraft.
  */
 function addWingSlab(data, side, a, b, c, d, t, color, edge) {
-  if (side > 0) addSlab(data, d, c, b, a, t, color, edge);
-  else addSlab(data, a, b, c, d, t, color, edge);
+  // The underside takes the dark edge colour: light over dark reads in a bank.
+  if (side > 0) addSlab(data, d, c, b, a, t, color, edge, edge);
+  else addSlab(data, a, b, c, d, t, color, edge, edge);
 }
 
 /** A thin four-sided strut between two points. */

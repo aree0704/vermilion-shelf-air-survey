@@ -112,10 +112,10 @@ export function addCone(data, center, radius, y0, y1, sides, color) {
 }
 
 /** A thin slab between four corner points (top face) with thickness t downward. */
-export function addSlab(data, a, b, c, d, t, color, edgeColor) {
+export function addSlab(data, a, b, c, d, t, color, edgeColor, bottomColor) {
   const down = (p) => [p[0], p[1] - t, p[2]];
   addQuad(data, a, b, c, d, color);
-  addQuad(data, down(d), down(c), down(b), down(a), color);
+  addQuad(data, down(d), down(c), down(b), down(a), bottomColor || color);
   const e = edgeColor || color;
   addQuad(data, down(a), down(b), b, a, e);
   addQuad(data, down(b), down(c), c, b, e);

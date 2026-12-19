@@ -31,8 +31,8 @@ function wingPoint(side, t, f) {
 }
 
 function slab(data, side, a, b, c, d, t, color, edge) {
-  if (side > 0) addSlab(data, d, c, b, a, t, color, edge);
-  else addSlab(data, a, b, c, d, t, color, edge);
+  if (side > 0) addSlab(data, d, c, b, a, t, color, edge, edge);
+  else addSlab(data, a, b, c, d, t, color, edge, edge);
 }
 
 function addKestrelBody(data, paint) {
@@ -98,13 +98,13 @@ function addSpattedWheel(data, x, y, z, r, paint) {
   withTransform(data, mat4Multiply(mat4Translation(x, y, z), mat4RotationZ(Math.PI / 2)), () => {
     addCylinder(data, [0, 0, 0], r, -0.08, 0.08, 10, paint.tyre);
   });
+  // The teardrop spat around the wheel (built on the leg's own x, placed by the caller).
   addLoft(data, [
     { z: z - 0.62, w: 0.04, h: 0.06, y: y + 0.05 },
     { z: z - 0.3, w: 0.15, h: 0.24, y: y + 0.08 },
     { z: z + 0.2, w: 0.14, h: 0.22, y: y + 0.08 },
     { z: z + 0.55, w: 0.03, h: 0.05, y: y + 0.12 },
-  ].map((s) => ({ ...s, w: s.w })), 6, () => paint.body, true);
-  void x;
+  ], 6, () => paint.body, true);
 }
 
 function addKestrelGear(data, paint) {

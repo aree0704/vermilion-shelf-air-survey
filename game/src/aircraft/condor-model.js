@@ -27,8 +27,8 @@ function wingPoint(side, t, f) {
 }
 
 function slab(data, side, a, b, c, d, t, color, edge) {
-  if (side > 0) addSlab(data, d, c, b, a, t, color, edge);
-  else addSlab(data, a, b, c, d, t, color, edge);
+  if (side > 0) addSlab(data, d, c, b, a, t, color, edge, edge);
+  else addSlab(data, a, b, c, d, t, color, edge, edge);
 }
 
 function addCondorBody(data, paint) {
