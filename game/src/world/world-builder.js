@@ -14,6 +14,8 @@ import { buildCrateMesh, buildCanopyMesh } from './cargo-crate.js';
 import { buildDropZoneMesh } from './drop-zone.js';
 import { getCamp } from './camps.js';
 import { buildBeaconMesh } from './survey-beacon.js';
+import { buildFireMeshes } from './brush-fire.js';
+import { buildMailBagMesh, buildMailMarkerMesh } from './mail-marker.js';
 import { buildAircraftMeshes } from '../aircraft/aircraft-mesh.js';
 import { buildShadowMesh } from '../aircraft/aircraft-shadow.js';
 import { AIRFRAMES } from '../flight/airframe-catalog.js';
@@ -51,6 +53,14 @@ export function buildWorld(gl, seed, options = {}) {
       dropZone(id) {
         if (!dropZones.has(id)) dropZones.set(id, buildDropZoneMesh(gl, getCamp(id), heightmap));
         return dropZones.get(id);
+      },
+      fire: buildFireMeshes(gl),
+      mailBag: buildMailBagMesh(gl),
+      /** A mail drop marker at (x, z), built once and kept. */
+      mailMarker(x, z) {
+        const key = `mail:${Math.round(x)}:${Math.round(z)}`;
+        if (!dropZones.has(key)) dropZones.set(key, buildMailMarkerMesh(gl, x, z, heightmap));
+        return dropZones.get(key);
       },
     },
   };

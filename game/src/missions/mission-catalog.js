@@ -13,8 +13,17 @@ import { gorgeRun } from './gorge-run.js';
 import { longFerry } from './long-ferry.js';
 import { kettleMedevac } from './kettle-medevac.js';
 import { dustSurvey } from './dust-survey.js';
+import { nightMail } from './night-mail.js';
+import { deadStick } from './dead-stick.js';
+import { crosswindCircuit } from './crosswind-circuit.js';
+import { brushFire } from './brush-fire.js';
+import { canyonMail } from './canyon-mail.js';
+import { formationFlight } from './formation-flight.js';
 
-export const MISSIONS = [rimSurvey, supplyDrop, gorgeRun, longFerry, kettleMedevac, dustSurvey];
+export const MISSIONS = [
+  rimSurvey, supplyDrop, gorgeRun, longFerry, kettleMedevac, dustSurvey,
+  nightMail, deadStick, crosswindCircuit, brushFire, canyonMail, formationFlight,
+];
 
 export function missionById(id) {
   return MISSIONS.find((mission) => mission.id === id) || MISSIONS[0];

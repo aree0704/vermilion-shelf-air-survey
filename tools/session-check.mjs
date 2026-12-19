@@ -1,6 +1,7 @@
 // Headless sortie test: runs the LONG FERRY final approach through the real flight session (the
 // same code the game and the debrief screenshot use) and traces the touchdown and rollout.
-import { createFlightSession, stepSession } from '../game/src/session/flight-session.js';
+import { createFlightSession, stepSession, sessionAction } from '../game/src/session/flight-session.js';
+import { AIRFRAMES } from '../game/src/flight/airframe-catalog.js';
 import { missionById, MISSIONS } from '../game/src/missions/mission-catalog.js';
 import { approachControls, finalApproachPoint } from '../game/src/flight/autopilot.js';
 import { getAirfield, runwayLocal } from '../game/src/world/airfields.js';
@@ -44,12 +45,26 @@ console.log('outcome', session.outcome && session.outcome.result, session.outcom
   }
 }
 
-// Every mission, 45 s hands-off: no exception, no NaN, and a sensible start.
-for (const mission of MISSIONS) {
-  const s = createFlightSession(mission, { heightmap });
+// Every mission in every airframe, 45 s hands-off: no exception, no NaN, a sensible start, and
+// the HUD answers every step (a SPACE drop is tried at 20 s where the mission has one).
+let broken = 0;
+for (const airframe of AIRFRAMES) for (const mission of MISSIONS) {
+  const s = createFlightSession(mission, { heightmap }, airframe);
+  const start = s.plane.position.slice();
+  const startAgl = Math.round(start[1] - heightmap.surfaceAt(start[0], start[2]));
   const hud0 = mission.hud(s.state, s.plane);
-  for (let i = 0; i < 60 * 45 && !s.outcome; i += 1) stepSession(s, { pitch: 0, roll: 0, yaw: 0 }, STEP);
+  let hudOk = true;
+  for (let i = 0; i < 60 * 45 && !s.outcome; i += 1) {
+    stepSession(s, { pitch: 0, roll: 0, yaw: 0 }, STEP);
+    if (i === 60 * 20) sessionAction(s, 'drop');
+    if (i % 30 === 0) {
+      const h = mission.hud(s.state, s.plane);
+      if (!h.counter || (h.target && !h.target.every(Number.isFinite))) hudOk = false;
+    }
+  }
   const pl = s.plane;
-  const ok = pl.position.every(Number.isFinite) && Number.isFinite(pl.airspeed);
-  console.log(`${mission.id.padEnd(15)} start AGL ${Math.round(pl.position[1] - heightmap.surfaceAt(pl.position[0], pl.position[2]))}m now ${s.outcome ? s.outcome.result + ': ' + s.outcome.reason : 'flying'} fuel ${pl.fuel.toFixed(1)} finite=${ok} counter="${hud0.counter}"`);
+  const ok = pl.position.every(Number.isFinite) && Number.isFinite(pl.airspeed) && hudOk;
+  if (!ok) broken += 1;
+  console.log(`${airframe.id.padEnd(8)}${mission.id.padEnd(18)} start AGL ${String(startAgl).padStart(4)}m  now ${s.outcome ? s.outcome.result + ': ' + s.outcome.reason : 'flying'}  fuel ${pl.fuel.toFixed(0)}  ok=${ok}  "${hud0.counter}" | ${hud0.objectiveLine}`);
 }
+if (broken) process.exit(1);

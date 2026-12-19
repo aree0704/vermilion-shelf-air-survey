@@ -89,6 +89,41 @@ export const ATMOSPHERES = {
   },
 };
 
+// Two more presets for the second roster: a moonlit night and a bright gusty crosswind morning.
+ATMOSPHERES.night = {
+  label: 'NIGHT · MOONLIT',
+  sunDir: normalize([0.45, 0.55, 0.6]),
+  sunColor: rgb(0x5d6e9c),
+  zenith: rgb(0x070b1c),
+  horizon: rgb(0x26304e),
+  fogColor: rgb(0x161c30),
+  skyFill: rgb(0x1e2848),
+  groundFill: rgb(0x1a1418),
+  cloudLit: rgb(0x4a5478),
+  cloudShade: rgb(0x141a2c),
+  cloudCover: 0.25,
+  fogDensity: 0.00014,
+  wind: [-2, 0, 1],
+  turbulence: 0.08,
+  night: true,
+};
+ATMOSPHERES.crosswind = {
+  label: 'MORNING · CROSSWIND',
+  sunDir: normalize([0.6, 0.45, 0.45]),
+  sunColor: rgb(0xfff0d8),
+  zenith: rgb(0x2f7cc8),
+  horizon: rgb(0xd8e8ee),
+  fogColor: rgb(0xdcdcd0),
+  skyFill: rgb(0x7090b0),
+  groundFill: rgb(0x8a5a3c),
+  cloudLit: rgb(0xffffff),
+  cloudShade: rgb(0xa8b0bc),
+  cloudCover: 0.55,
+  fogDensity: 0.0001,
+  wind: [8.5, 0, 1.5],
+  turbulence: 0.5,
+};
+
 export function getAtmosphere(name) {
   return ATMOSPHERES[name] || ATMOSPHERES.afternoon;
 }

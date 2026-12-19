@@ -23,9 +23,9 @@ function holdVerticalSpeed(plane, wantVs) {
   return clamp((wantVs - plane.verticalSpeed) * 0.09 - plane.rates[0] * 0.25, -1, 1);
 }
 
-/** Cruise to (x, z) at `altitude` metres and `speed` m/s. */
+/** Cruise to (x, z) at `altitude` metres and `speed` m/s (optional `maxSink` m/s, default 7). */
 export function cruiseControls(plane, goal) {
-  const wantVs = clamp((goal.altitude - plane.position[1]) * 0.14, -7, 6);
+  const wantVs = clamp((goal.altitude - plane.position[1]) * 0.14, -(goal.maxSink || 7), 6);
   const base = plane.airframe ? plane.airframe.cruiseThrottle : 0.55;
   plane.throttle = clamp(plane.throttle + clamp(base + (goal.speed - plane.airspeed) * 0.09 - plane.throttle, -0.02, 0.02), 0.05, 1);
   return { pitch: holdVerticalSpeed(plane, wantVs), roll: steer(plane, goal.x, goal.z, goal.maxBank || 0.5), yaw: 0 };
