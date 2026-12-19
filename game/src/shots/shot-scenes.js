@@ -60,7 +60,7 @@ export function stageShot(name, world) {
     session.plane.fuel = 30;
     session.elapsed = 162;
     placeOnFinal(session.plane, field, 2300, 33);
-    flyApproach(session, field, 60 * 44);
+    flyApproach(session, field, 60 * 52);
     return { screen: 'flight', session, cockpit: true, records: PILOT_RECORD };
   }
   if (name === 'gorge') {

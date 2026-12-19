@@ -2,6 +2,7 @@
 // the numbers at impact, advice) or the landing card (touchdown rate, centre line, zone, grade),
 // the mission's score lines, and the whole roster with best scores.
 import { COLORS, FONT_VALUE, panel, text, keyCap, outlinedText } from '../hud/hud-style.js';
+import { drawLandingDiagram } from '../hud/landing-diagram.js';
 
 export function drawDebrief(ctx, session, missions, progress, missionNumber) {
   const W = 1280, H = 720;
@@ -45,12 +46,15 @@ export function drawDebrief(ctx, session, missions, progress, missionNumber) {
     text(ctx, 'SORTIE SCORE', 64, y, 18, COLORS.accent);
   }
   y += 30;
-  for (const [label, value] of outcome.lines.slice(0, outcome.crash ? 3 : 7)) {
+  const touchdown = session.plane.lastTouchdown;
+  const diagram = outcome.landing && touchdown && touchdown.field;
+  for (const [label, value] of outcome.lines.slice(0, outcome.crash ? 3 : diagram ? 5 : 7)) {
     text(ctx, label, 64, y, 17, COLORS.dim);
     text(ctx, value, 656, y, 17, COLORS.text, 'right', FONT_VALUE);
     y += 28;
     if (y > 560) break;
   }
+  if (diagram) drawLandingDiagram(ctx, touchdown, session.rollout, 64, Math.max(y, 392), 592, 126);
   text(ctx, 'POINTS', 64, 566, 22, COLORS.text);
   text(ctx, String(outcome.points), 656, 568, 34, color, 'right', FONT_VALUE);
   // Right: flight summary and roster.

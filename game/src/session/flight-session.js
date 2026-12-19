@@ -11,6 +11,7 @@ import { buildCrashReport, systemCrash } from '../flight/crash-report.js';
 import { playCue } from '../audio/warning-sounds.js';
 import { UNITS } from '../core/config.js';
 import { getAtmosphere } from '../world/atmosphere.js';
+import { runwayLocal } from '../world/airfields.js';
 
 export function createFlightSession(mission, builtWorld) {
   // The sortie's world: the built shelf plus this mission's weather (wind and gusts).
@@ -26,6 +27,8 @@ export function createFlightSession(mission, builtWorld) {
     messages: [],
     lastEvents: [],
     finishedAt: null,
+    rollout: [],
+    rolloutAt: 0,
   };
   return session;
 }
@@ -132,6 +135,12 @@ export function stepSession(session, controls, dt) {
     events.push('crash');
   }
   session.lastEvents = events;
+  // The rollout track in runway coordinates, for the debrief's landing diagram.
+  const td = plane.lastTouchdown;
+  if (plane.onGround && td && td.field && (session.rollout.length === 0 || session.elapsed - session.rolloutAt > 0.2)) {
+    session.rollout.push(runwayLocal(td.field, plane.position[0], plane.position[2]));
+    session.rolloutAt = session.elapsed;
+  }
   if (plane.crashed) {
     finish(session, 'failed', plane.crash.cause, plane.crash);
     return events;

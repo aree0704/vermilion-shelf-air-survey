@@ -5,6 +5,7 @@
 import { COLORS, FONT_VALUE, lamp, text, roundRect } from './hud-style.js';
 import { drawDial, drawHeadingDial } from './dial-gauges.js';
 import { drawAttitudeIndicator } from './attitude-indicator.js';
+import { drawGlideslopeIndicator } from './glideslope-indicator.js';
 import { UNITS, FUEL } from '../core/config.js';
 import { isFuelLow } from '../flight/fuel.js';
 import { noseHeading } from '../flight/aircraft-state.js';
@@ -67,7 +68,7 @@ function drawLever(ctx, x, y, h, fraction, label, color) {
   text(ctx, label, x, y + h + 18, 12, COLORS.dim, 'center');
 }
 
-export function drawCockpitPanel(ctx, plane, w, h, bearing) {
+export function drawCockpitPanel(ctx, plane, w, h, bearing, approachField) {
   const top = h * 0.6;
   drawFrame(ctx, w, h, top);
   drawPanelBody(ctx, w, h, top);
@@ -122,4 +123,6 @@ export function drawCockpitPanel(ctx, plane, w, h, bearing) {
   drawLever(ctx, lx, top + 50, h - top - 100, plane.throttle, `THR ${Math.round(plane.throttle * 100)}`, '#1b1b1b');
   drawLever(ctx, lx - 46, top + 50, h - top - 100, plane.flaps / 2, `FLAP ${plane.flaps}`, '#e8e2d6');
   text(ctx, 'VERMILION SHELF SURVEY CO · CALL SIGN SHELF 7', w * 0.5, h - 10, 12, '#8a7864', 'center', FONT_VALUE);
+  // Approach deviation last, over the neighbouring dials' bezels.
+  drawGlideslopeIndicator(ctx, approachField, plane, left + gap, row1, r, row1 - r - 22);
 }

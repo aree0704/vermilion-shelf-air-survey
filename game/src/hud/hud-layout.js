@@ -11,6 +11,7 @@ import { drawControlsStrip } from './controls-strip.js';
 import { drawMinimap } from './minimap.js';
 import { drawTargetMarker } from './target-marker.js';
 import { drawCockpitPanel } from './cockpit-panel.js';
+import { drawGlideslopeIndicator } from './glideslope-indicator.js';
 import { noseHeading } from '../flight/aircraft-state.js';
 import { COLORS, text, FONT_VALUE, panel } from './hud-style.js';
 
@@ -34,7 +35,7 @@ export function drawFlightHud(ctx, view) {
   const W = DESIGN_WIDTH, H = DESIGN_HEIGHT;
   drawTargetMarker(ctx, view.project, hud.target, view.eye, W, H, view.session.mission.targetLabel || 'GATE');
   if (view.cockpit) {
-    drawCockpitPanel(ctx, plane, W, H, bearing);
+    drawCockpitPanel(ctx, plane, W, H, bearing, hud.approachField);
     // Glass readout strip so altitude, speed and heading read at a glance.
     const knots = Math.round(plane.airspeed * 1.94384);
     const feet = Math.round(plane.position[1] * 3.28084);
@@ -56,6 +57,7 @@ export function drawFlightHud(ctx, view) {
   drawSpeedReadout(ctx, plane, 16, 300 + view.roster.length * 21 - 84);
   drawAltitudeReadout(ctx, plane, W - 212, 236);
   drawAttitudeIndicator(ctx, plane, 104, H - 150, 76);
+  drawGlideslopeIndicator(ctx, hud.approachField, plane, 104, H - 150, 76);
   drawSystemsPanel(ctx, plane, W - 278, H - 282);
   drawTicker(ctx, view.session.messages, view.session.elapsed, W / 2, H - 52);
   drawControlsStrip(ctx, 200, H - 42, W - 490);
