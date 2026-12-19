@@ -69,6 +69,7 @@ export function drawFlightHud(ctx, view) {
     [16, spdY, 176, 140], [W - 212, 236, 196, 140], [18, H - 236, 172, 172],
     [W - 278, H - 282, 262, 236], [200, H - 44, W - 490, 36],
   ];
+  if (view.callouts.length) blocked.push([W / 2 - 240, 124, 480, 54]);
   drawTargetMarker(ctx, view.project, hud.target, view.eye, W, H, view.session.mission.targetLabel || 'GATE', blocked);
   drawCallouts(ctx, view.callouts, W / 2, 128);
   drawTicker(ctx, view.session.messages, view.session.elapsed, W / 2, H - 52);

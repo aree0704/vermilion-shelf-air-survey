@@ -138,7 +138,7 @@ export function stageShot(name, world) {
       stepSession(session, controls, STEP);
       if (i > 40 && Math.abs(plane.right[1]) > 0.42) break;
     }
-    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 14, height: 3.4, side: 4.5, lookAhead: 34, lookUp: 0 } };
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 18, height: 4, side: 5, lookAhead: 34, lookUp: 0 } };
   }
   if (name === 'crash') {
     // GORGE RUN flown hands-off into the canyon wall: the frame right after ground contact.
@@ -168,7 +168,7 @@ export function stageShot(name, world) {
   flyGates(session, 60 * 120, (s) => {
     if (s.state.next < 3) return false;
     const ring = s.state.rings[s.state.next];
-    return Math.hypot(ring.x - s.plane.position[0], ring.z - s.plane.position[2]) < 300;
+    return Math.hypot(ring.x - s.plane.position[0], ring.z - s.plane.position[2]) < 150;
   }, 56);
-  return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 14, height: 3.6, side: 3.5, lookAhead: 20 } };
+  return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 21, height: 4.4, side: 4, lookAhead: 24, lookUp: 6 } };
 }

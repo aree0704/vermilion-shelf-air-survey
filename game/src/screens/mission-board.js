@@ -39,7 +39,13 @@ function drawAirframeCard(ctx, airframe, x, y, w, h, selected) {
     text(ctx, label, x + 12, y + 64 + i * 17, 12, COLORS.dim);
     text(ctx, value, x + w - 12, y + 64 + i * 17, 13, COLORS.text, 'right', FONT_VALUE);
   });
-  if (selected) text(ctx, 'CHOSEN', x + w - 12, y + 42, 11, COLORS.good, 'right');
+  if (selected) {
+    // A tab on the card's top edge, clear of the name and role lines.
+    roundRect(ctx, x + w - 74, y - 9, 64, 18, 5);
+    ctx.fillStyle = COLORS.good;
+    ctx.fill();
+    text(ctx, '✓ CHOSEN', x + w - 42, y + 4, 11, '#10200f', 'center');
+  }
 }
 
 /**

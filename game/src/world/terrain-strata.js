@@ -103,9 +103,10 @@ function flatColor(palette, zone, x, h, z, water, grain, seed) {
   const dryness = Math.min(1, Math.max(0, 0.35 + height * 0.6 - moisture * 0.6));
   const scrub = Math.max(0, valueNoise(x / 70, z / 70, seed + 23) - 0.6) * 0.25;
   // Patches of sage scrub and bare caprock break up the open ground.
-  const sage = smoothFade(valueNoise(x / 260, z / 260, seed + 27), 0.58, 0.78) * 0.55;
+  const sage = smoothFade(valueNoise(x / 260, z / 260, seed + 27), 0.5, 0.74) * 0.6;
+  const caprock = smoothFade(valueNoise(x / 180, z / 180, seed + 29), 0.62, 0.82) * 0.22;
   const rimColor = mixColor(mixColor(palette.rimMoist, palette.rimDry, dryness), palette.floor, sage);
-  return scaleColor(rimColor, grain * (1 - scrub));
+  return scaleColor(rimColor, grain * (1 - scrub) * (1 - caprock));
 }
 
 function smoothFade(v, a, b) {

@@ -13,10 +13,11 @@ export const LIVERIES = {
     body: FLAT, trim: FLAT, accent: FLAT, wing: FLAT, glass: FLAT, glint: FLAT,
     metal: FLAT, tyre: FLAT, prop: FLAT, belly: FLAT,
   },
-  // Heron U-7, Shelf Survey Co.: cream top, deep teal belly and trim, signal-orange tips.
+  // Heron U-7, Shelf Survey Co.: cerulean wings (the complement of the red rock), white fuselage
+  // over a deep teal belly, signal-orange tips.
   survey: {
-    body: rgb(0xf4efe4), trim: rgb(0x0f4a66), accent: rgb(0xf26a1b), wing: rgb(0xfaf6ec), glass: rgb(0x1a2834), glint: rgb(0xffffff),
-    metal: rgb(0x8c939a), tyre: rgb(0x1c1c1e), prop: rgb(0x26282c), belly: rgb(0x1d4f66),
+    body: rgb(0xfbf8f0), trim: rgb(0x0a4f78), accent: rgb(0xff6614), wing: rgb(0x14a2d8), glass: rgb(0x1a2834), glint: rgb(0xffffff),
+    metal: rgb(0x8c939a), tyre: rgb(0x1c1c1e), prop: rgb(0x26282c), belly: rgb(0x0c3f66),
   },
   // Kestrel T-2 trainer: sunflower yellow top, navy belly, white rudder and tips.
   trainer: {
