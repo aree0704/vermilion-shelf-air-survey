@@ -1,4 +1,4 @@
-# Vermilion Shelf Air Survey: terraced desert canyons, 6 missions, fuel and damage, scored landings, chase and cockpit views
+# Vermilion Shelf Air Survey: terraced desert canyons, 12 missions, 3 airframes, 20 feats, fuel and damage, scored landings, chase and cockpit views
 
 [![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/aree0704/vermilion-shelf-air-survey/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)

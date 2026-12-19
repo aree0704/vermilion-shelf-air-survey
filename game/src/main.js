@@ -11,6 +11,8 @@ import { AIRFRAMES, airframeIndex } from './flight/airframe-catalog.js';
 import { createFlightSession, stepSession, sessionAction } from './session/flight-session.js';
 import { statusCallouts } from './session/status-callouts.js';
 import { createProgressStore } from './session/progress-store.js';
+import { createFeatStore } from './session/feat-store.js';
+import { FEATS } from './session/feats.js';
 import { buildWorld } from './world/world-builder.js';
 import { getAtmosphere } from './world/atmosphere.js';
 import { canyonCenterX, canyonDirection } from './world/canyon-path.js';
@@ -45,6 +47,7 @@ const hud = hudCanvas.getContext('2d');
 const world = buildWorld(gl, seed, { livery: params.get('livery') });
 const minimap = buildMinimapImage(world.heightmap);
 const progress = createProgressStore(!shot);
+const feats = createFeatStore(!shot);
 const input = createInput(window);
 const chase = createChaseCamera();
 
@@ -155,8 +158,11 @@ function stepGame(dt) {
   if (!session.outcome) plane.throttle = Math.max(0, Math.min(1, plane.throttle + controls.throttleDelta));
   game.look = controls.look;
   stepSession(session, controls, dt);
-  if (session.outcome && session.elapsed - session.finishedAt > 2.5) {
+  // A crash goes to the debrief quickly (the wreck and the banner first); a finish after a beat.
+  const hold = session.outcome && session.outcome.crash ? 1.2 : 2.5;
+  if (session.outcome && session.elapsed - session.finishedAt > hold) {
     progress.record(session.mission.id, session.outcome);
+    session.newFeats = feats.evaluate(session);
     game.screen = 'debrief';
     announce(`${session.outcome.result === 'success' ? 'Mission complete' : 'Mission failed'}: ${session.outcome.reason}`);
   }
@@ -206,8 +212,8 @@ function render(frameSeconds) {
   hud.setTransform(1, 0, 0, 1, 0, 0);
   hud.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
   hud.setTransform(t.s, 0, 0, t.s, t.ox, t.oy);
-  if (game.screen === 'title') drawTitleScreen(hud, MISSIONS.length, game.time);
-  else if (game.screen === 'board') drawMissionBoard(hud, MISSIONS, game.selected, progress);
+  if (game.screen === 'title') drawTitleScreen(hud, { missions: MISSIONS.length, airframes: AIRFRAMES.length, feats: FEATS.length }, game.time);
+  else if (game.screen === 'board') drawMissionBoard(hud, { missions: MISSIONS, selected: game.selected, progress, airframes: AIRFRAMES, airframe: game.airframe, feats });
   else if (game.screen === 'flight' && !game.hideHud) {
     const session = game.session;
     const missionHud = mission.hud(session.state, plane);
@@ -228,7 +234,7 @@ function render(frameSeconds) {
       },
     });
     if (game.paused) drawPauseOverlay(hud, mission);
-  } else if (game.screen === 'debrief') drawDebrief(hud, game.session, MISSIONS, progress, missionIndex(mission.id) + 1);
+  } else if (game.screen === 'debrief') drawDebrief(hud, game.session, MISSIONS, progress, missionIndex(mission.id) + 1, feats);
 }
 
 function updateSound() {
@@ -269,7 +275,7 @@ window.__probe = () => {
 
 // ---- run ----
 
-document.title = `${GAME_TITLE.replace('VERMILION SHELF AIR SURVEY', 'Vermilion Shelf Air Survey')}: terraced desert canyons, ${MISSIONS.length} missions, fuel and damage, scored landings, chase and cockpit views`;
+document.title = `${GAME_TITLE.replace('VERMILION SHELF AIR SURVEY', 'Vermilion Shelf Air Survey')}: terraced desert canyons, ${MISSIONS.length} missions, ${AIRFRAMES.length} airframes, ${FEATS.length} feats, fuel and damage, scored landings, chase and cockpit views`;
 
 if (shot) {
   const staged = stageShot(shot, world);
@@ -281,7 +287,12 @@ if (shot) {
   game.others = staged.others || [];
   game.airframe = airframeIndex(staged.session.airframe.id);
   game.hideHud = !!staged.hideHud;
-  if (staged.screen === 'debrief') progress.record(staged.session.mission.id, staged.session.outcome);
+  feats.preset(staged.feats || {});
+  if (staged.screen === 'debrief') {
+    progress.record(staged.session.mission.id, staged.session.outcome);
+    staged.session.newFeats = feats.evaluate(staged.session);
+  }
+  if (staged.selected !== undefined) game.selected = staged.selected;
   game.screen = staged.screen;
   game.time = staged.session.elapsed;
   updateChaseCamera(chase, staged.session.plane, world.heightmap.surfaceAt, STEP, true, game.framing);

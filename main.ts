@@ -1,8 +1,10 @@
 // Hands in Vermilion Shelf Air Survey (Node 22, standard library only): a flight game in raw
-// WebGL2 and Web Audio, written from scratch, in which a survey bush plane flies six missions over
-// the terraced red canyons of the Vermilion Shelf (ring course, cargo drop, low-level gorge run,
-// fuel-limited ferry, short-field medevac, dust-storm beacon survey) with a flight model where
-// throttle, stall and bank matter, fuel and damage, scored landings, crash reports, and chase and
+// WebGL2 and Web Audio, written from scratch, in which the pilot picks one of three airframes (high-
+// wing utility, low-wing trainer, light twin) and flies twelve missions over the terraced red
+// canyons of the Vermilion Shelf (ring course, cargo drop, low-level gorge run, fuel-limited ferry,
+// short-field medevac, dust-storm beacons, night landing, engine-out glide, crosswind circuit,
+// water bombing, canyon mail drops, formation flying) with a flight model where throttle, stall
+// and bank matter, fuel and damage, scored landings, crash reports, twenty feats, and chase and
 // cockpit views. The game is this directory's game/ folder, plain static files a desktop browser
 // loads offline (game/index.html and its ES modules under game/src/, no library and no network
 // request). This program copies game/ and screenshots/ from beside this file to /output and writes

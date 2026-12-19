@@ -3,8 +3,9 @@
 // the mission's score lines, and the whole roster with best scores.
 import { COLORS, FONT_VALUE, panel, text, keyCap, outlinedText } from '../hud/hud-style.js';
 import { drawLandingDiagram } from '../hud/landing-diagram.js';
+import { FEATS } from '../session/feats.js';
 
-export function drawDebrief(ctx, session, missions, progress, missionNumber) {
+export function drawDebrief(ctx, session, missions, progress, missionNumber, feats) {
   const W = 1280, H = 720;
   const outcome = session.outcome;
   ctx.fillStyle = 'rgba(22, 12, 7, 0.38)';
@@ -57,10 +58,11 @@ export function drawDebrief(ctx, session, missions, progress, missionNumber) {
   if (diagram) drawLandingDiagram(ctx, touchdown, session.rollout, 64, Math.max(y, 392), 592, 126);
   text(ctx, 'POINTS', 64, 566, 22, COLORS.text);
   text(ctx, String(outcome.points), 656, 568, 34, color, 'right', FONT_VALUE);
-  // Right: flight summary and roster.
+  // Right: flight log, feats, and the roster.
   const plane = session.plane;
-  panel(ctx, 704, 176, 536, 176);
-  text(ctx, 'FLIGHT LOG', 728, 210, 18, COLORS.accent);
+  panel(ctx, 704, 176, 536, 128);
+  text(ctx, 'FLIGHT LOG', 728, 202, 17, COLORS.accent);
+  text(ctx, session.airframe ? session.airframe.name : '', 1216, 202, 15, COLORS.text, 'right');
   const rows = [
     ['FLIGHT TIME', `${Math.floor(outcome.elapsed / 60)}:${String(Math.floor(outcome.elapsed % 60)).padStart(2, '0')}`],
     ['DISTANCE', `${(plane.distanceFlown / 1852).toFixed(1)} NM`],
@@ -68,19 +70,41 @@ export function drawDebrief(ctx, session, missions, progress, missionNumber) {
     ['FUEL LEFT', `${Math.round(plane.fuel)} L`],
   ];
   rows.forEach(([label, value], index) => {
-    text(ctx, label, 728, 242 + index * 26, 16, COLORS.dim);
-    text(ctx, value, 1216, 242 + index * 26, 16, COLORS.text, 'right', FONT_VALUE);
+    const cx = index % 2 ? 984 : 728, cy = 232 + Math.floor(index / 2) * 28;
+    text(ctx, label, cx, cy, 14, COLORS.dim);
+    text(ctx, value, cx + 232, cy, 16, COLORS.text, 'right', FONT_VALUE);
   });
-  panel(ctx, 704, 364, 536, 216);
-  text(ctx, 'MISSIONS', 728, 396, 18, COLORS.accent);
+  text(ctx, `${(plane.airframe && plane.airframe.role) || ''}`, 728, 290, 12, COLORS.dim);
+  // Feats earned by this sortie.
+  panel(ctx, 704, 312, 536, 100);
+  const fresh = session.newFeats || [];
+  text(ctx, `FEATS ${feats ? feats.earnedCount() : 0} / ${FEATS.length}`, 728, 338, 17, COLORS.accent);
+  text(ctx, fresh.length ? `+${fresh.length} THIS SORTIE` : 'NONE NEW THIS SORTIE', 1216, 338, 14, fresh.length ? COLORS.good : COLORS.dim, 'right');
+  if (fresh.length) {
+    fresh.slice(0, 2).forEach((feat, i) => {
+      text(ctx, `★ ${feat.name}`, 728, 366 + i * 26, 17, COLORS.good);
+      text(ctx, feat.text.toUpperCase(), 1216, 366 + i * 26, 12, COLORS.text, 'right');
+    });
+  } else {
+    const next = FEATS.find((feat) => feats && !feats.progress(feat).earned);
+    if (next) {
+      text(ctx, `NEXT: ${next.name}`, 728, 368, 16, COLORS.text);
+      text(ctx, next.text.toUpperCase(), 728, 392, 12, COLORS.dim);
+    }
+  }
+  // The whole roster in two columns.
+  panel(ctx, 704, 420, 536, 230);
+  text(ctx, `MISSIONS · ${missions.length}`, 728, 444, 17, COLORS.accent);
+  const half = Math.ceil(missions.length / 2);
   missions.forEach((mission, index) => {
     const record = progress.get(mission.id);
-    const ry = 426 + index * 27;
+    const col = index < half ? 0 : 1;
+    const rx = 724 + col * 262, ry = 474 + (index % half) * 29;
     const current = index === missionNumber - 1;
-    text(ctx, current ? '▶' : record && record.completed ? '✓' : '·', 730, ry, 16, current ? COLORS.accent : record && record.completed ? COLORS.good : COLORS.dim);
-    text(ctx, `${index + 1}  ${mission.name}`, 752, ry, 17, current ? COLORS.text : COLORS.dim);
-    const status = record ? (record.completed ? `${record.best}${record.grade ? '  ' + record.grade : ''}` : record.last) : '—';
-    text(ctx, status, 1216, ry, 16, record && record.completed ? COLORS.good : record ? COLORS.bad : COLORS.dim, 'right', FONT_VALUE);
+    text(ctx, current ? '▶' : record && record.completed ? '✓' : '·', rx, ry, 15, current ? COLORS.accent : record && record.completed ? COLORS.good : COLORS.dim);
+    text(ctx, `${index + 1} ${mission.short || mission.name}`, rx + 18, ry, 14, current ? COLORS.text : COLORS.dim);
+    const status = record ? (record.completed ? `${record.best}${record.grade ? ' ' + record.grade : ''}` : record.last) : '—';
+    text(ctx, status, rx + 246, ry, 13, record && record.completed ? COLORS.good : record ? COLORS.bad : COLORS.dim, 'right', FONT_VALUE);
   });
   panel(ctx, 40, H - 58, 1200, 38, { radius: 6, edge: false });
   let x = 56;

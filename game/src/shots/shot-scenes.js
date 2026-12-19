@@ -16,10 +16,23 @@ import { HERON } from '../flight/airframe-heron.js';
 import { KESTREL } from '../flight/airframe-kestrel.js';
 import { CONDOR } from '../flight/airframe-condor.js';
 
+// A pilot partway through the roster, for the board, HUD roster and debrief frames.
 const PILOT_RECORD = {
   'rim-survey': { best: 912, completed: true, attempts: 4, last: 'DONE' },
   'supply-drop': { best: 540, completed: true, attempts: 3, last: 'DONE' },
   'gorge-run': { best: 0, completed: false, attempts: 2, last: 'CRASHED' },
+  'long-ferry': { best: 655, completed: true, attempts: 2, last: 'DONE', grade: 'B' },
+  'kettle-medevac': { best: 498, completed: true, attempts: 3, last: 'DONE', grade: 'B' },
+  'night-mail': { best: 630, completed: true, attempts: 1, last: 'DONE', grade: 'A' },
+  'dead-stick': { best: 0, completed: false, attempts: 2, last: 'CRASHED' },
+  'crosswind-circuit': { best: 694, completed: true, attempts: 2, last: 'DONE', grade: 'B' },
+  'lead-and-wing': { best: 2751, completed: true, attempts: 1, last: 'DONE' },
+};
+const PILOT_FEATS = {
+  earned: { 'first-sortie': true, greaser: true, 'on-the-line': true, 'top-marks': true, bullseye: true, 'mercy-flight': true, 'night-owl': true, 'pattern-perfect': true, 'tight-wing': true },
+  greasers: 2,
+  types: ['heron', 'kestrel'],
+  missions: ['rim-survey', 'supply-drop', 'long-ferry', 'kettle-medevac', 'night-mail', 'crosswind-circuit', 'lead-and-wing'],
 };
 
 function flyGates(session, steps, stopWhen, speed) {
@@ -57,6 +70,11 @@ function flyApproach(session, field, steps, stopWhen) {
 
 /** Stage `name` in `world`; returns { screen, session, cockpit, records, framing }. */
 export function stageShot(name, world) {
+  if (name === 'board') {
+    // The mission board over the gorge flyby: 12 missions, 3 airframes (Kestrel chosen), feats.
+    const session = createFlightSession(missionById('brush-fire'), world, KESTREL);
+    return { screen: 'board', session, cockpit: false, records: PILOT_RECORD, feats: PILOT_FEATS, selected: 9 };
+  }
   if (name === 'fleet') {
     // The three airframes parked in the sky side by side for the shape and livery check.
     const session = createFlightSession(missionById('rim-survey'), world, HERON);
@@ -103,7 +121,7 @@ export function stageShot(name, world) {
     placeOnFinal(session.plane, field, 1800, 33);
     flyApproach(session, field, 60 * 120, (s) => !!s.outcome);
     for (let i = 0; i < 60 && session.outcome; i += 1) stepSession(session, { pitch: 0, roll: 0, yaw: 0 }, STEP);
-    return { screen: session.outcome ? 'debrief' : 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 16, height: 5, side: 6 } };
+    return { screen: session.outcome ? 'debrief' : 'flight', session, cockpit: false, records: PILOT_RECORD, feats: PILOT_FEATS, framing: { distance: 16, height: 5, side: 6 } };
   }
   // cover
   const session = createFlightSession(missionById('rim-survey'), world);

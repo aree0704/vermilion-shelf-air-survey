@@ -4,7 +4,8 @@ import { COLORS, FONT_VALUE, outlinedText, panel, text, keyCap } from '../hud/hu
 
 export const GAME_TITLE = 'VERMILION SHELF AIR SURVEY';
 
-export function drawTitleScreen(ctx, missionCount, time) {
+/** `counts`: { missions, airframes, feats }, the true numbers shown under the name. */
+export function drawTitleScreen(ctx, counts, time) {
   const W = 1280, H = 720;
   const shade = ctx.createLinearGradient(0, 0, 0, H);
   shade.addColorStop(0, 'rgba(20, 10, 5, 0.55)');
@@ -15,12 +16,12 @@ export function drawTitleScreen(ctx, missionCount, time) {
   outlinedText(ctx, 'VERMILION SHELF', W / 2, 120, 76, COLORS.text, 'center');
   outlinedText(ctx, 'AIR SURVEY', W / 2, 172, 40, COLORS.accent, 'center');
   outlinedText(ctx, 'BUSH FLYING OVER THE TERRACED CANYONS OF THE SHELF', W / 2, 212, 20, COLORS.text, 'center');
-  const facts = [`${missionCount} MISSIONS`, 'FUEL AND DAMAGE', 'SCORED LANDINGS', 'CHASE AND COCKPIT VIEWS'];
-  let x = W / 2 - 470;
+  const facts = [`${counts.missions} MISSIONS`, `${counts.airframes} AIRFRAMES`, `${counts.feats} FEATS`, 'FUEL AND DAMAGE', 'SCORED LANDINGS', 'CHASE + COCKPIT'];
+  let x = W / 2 - 3 * 196 + 6;
   for (const fact of facts) {
-    panel(ctx, x, 236, 220, 36, { radius: 6 });
-    text(ctx, fact, x + 110, 260, 17, COLORS.text, 'center');
-    x += 240;
+    panel(ctx, x, 236, 184, 36, { radius: 6 });
+    text(ctx, fact, x + 92, 260, 16, COLORS.text, 'center');
+    x += 196;
   }
   const pulse = 0.6 + 0.4 * Math.sin(time * 3);
   ctx.save();
