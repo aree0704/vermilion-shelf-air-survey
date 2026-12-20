@@ -14,7 +14,7 @@ import { createProgressStore } from './session/progress-store.js';
 import { createFeatStore } from './session/feat-store.js';
 import { FEATS } from './session/feats.js';
 import { buildWorld } from './world/world-builder.js';
-import { activateRegion, REGION_ORDER } from './world/regions.js';
+import { activateRegion } from './world/regions.js';
 import { getAtmosphere } from './world/atmosphere.js';
 import { canyonCenterX, canyonDirection } from './world/canyon-path.js';
 import { createGL, resizeCanvas } from './render/gl-context.js';
@@ -301,7 +301,8 @@ window.__probe = () => {
 
 // ---- run ----
 
-document.title = `${GAME_TITLE.replace('VERMILION SHELF AIR SURVEY', 'Vermilion Shelf Air Survey')}: ${REGION_ORDER.length} regions (desert canyon, sea coast, grassland), ${MISSIONS.length} missions, ${AIRFRAMES.length} airframes, ${FEATS.length} feats, fuel and damage, scored landings, chase and cockpit views`;
+// The hook first (bush flying over the three regions), then the true counts.
+document.title = `${GAME_TITLE.replace('VERMILION SHELF AIR SURVEY', 'Vermilion Shelf Air Survey')}: bush flying over canyon, coast and grassland - ${MISSIONS.length} missions, ${AIRFRAMES.length} airframes, ${FEATS.length} feats, water bombing, sea rescue, crop dusting, scored landings`;
 
 if (shot) {
   const staged = stageShot(shot, worldFor);

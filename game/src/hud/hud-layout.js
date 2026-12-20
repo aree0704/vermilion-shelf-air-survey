@@ -13,6 +13,7 @@ import { drawTargetMarker } from './target-marker.js';
 import { drawCockpitPanel } from './cockpit-panel.js';
 import { drawGlideslopeIndicator } from './glideslope-indicator.js';
 import { drawRadioLine, radioOnAir, RADIO_HEIGHT } from './radio-line.js';
+import { drawScorePopup, streakTag } from './score-popup.js';
 import { noseHeading } from '../flight/aircraft-state.js';
 import { COLORS, text, FONT_VALUE, panel, outlinedText } from './hud-style.js';
 
@@ -58,7 +59,7 @@ export function drawFlightHud(ctx, view) {
   const spdY = 12 + panelH + 10;
   drawHeadingTape(ctx, heading, bearing, W / 2, 12, 440);
   drawHeadingReadout(ctx, heading, W / 2, 62);
-  drawMissionPanel(ctx, view.session.mission, view.missionNumber, view.missionCount, hud, view.atmosphereLabel, view.roster, 16, 12);
+  drawMissionPanel(ctx, view.session.mission, view.missionNumber, view.missionCount, hud, view.atmosphereLabel, view.roster, 16, 12, streakTag(view.session.state));
   drawMinimap(ctx, view.minimap, plane, hud, view.session.state.rings, W - 190, 16, 172);
   drawSpeedReadout(ctx, plane, 16, spdY);
   drawAltitudeReadout(ctx, plane, W - 212, 236);
@@ -80,6 +81,9 @@ export function drawFlightHud(ctx, view) {
   drawTargetMarker(ctx, view.project, hud.target, view.eye, W, H, view.session.mission.targetLabel || 'GATE', blocked);
   drawCallouts(ctx, view.callouts, W / 2, 128);
   drawRadioLine(ctx, view.session.radio, view.session.elapsed, W / 2, radioY, 550);
+  // The points for the gate just threaded float beside the next gate, right of centre and clear of
+  // the panels (left of the altitude readout, under the radio line).
+  drawScorePopup(ctx, view.session, W / 2 + 150, radioY + 110);
   drawTicker(ctx, view.session.messages, view.session.elapsed, W / 2, H - 52);
   drawCrashBanner(ctx, plane, W, H);
 }

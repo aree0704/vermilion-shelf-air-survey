@@ -22,7 +22,7 @@ export function missionPanelHeight(count) {
   return count ? 196 + Math.ceil(count / 6) * 30 + 8 : 186;
 }
 
-export function drawMissionPanel(ctx, mission, missionNumber, missionCount, hud, atmosphereLabel, roster, x, y) {
+export function drawMissionPanel(ctx, mission, missionNumber, missionCount, hud, atmosphereLabel, roster, x, y, streak) {
   const w = MISSION_PANEL.width;
   const inner = w - 32;
   const h = missionPanelHeight(roster.length);
@@ -49,6 +49,15 @@ export function drawMissionPanel(ctx, mission, missionNumber, missionCount, hud,
   ctx.fillStyle = COLORS.edge;
   ctx.fillRect(x + 14, y + 178, w - 28, 1);
   text(ctx, `ROSTER · ${roster.filter((r) => r.completed).length} / ${roster.length} DONE`, x + 16, y + 196, 12, COLORS.dim);
+  // Ring courses: the run of gates cleared in a row and the points so far, lit while it lasts.
+  if (streak) {
+    ctx.font = `bold 13px ${FONT_VALUE}`;
+    const tw = ctx.measureText(streak.text).width + 14;
+    roundRect(ctx, x + w - 16 - tw, y + 183, tw, 18, 4);
+    ctx.fillStyle = streak.lit ? 'rgba(110, 210, 120, 0.3)' : 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    text(ctx, streak.text, x + w - 23, y + 197, 13, streak.lit ? COLORS.good : COLORS.dim, 'right', FONT_VALUE);
+  }
   // The roster: one numbered chip per mission, six to a row.
   const chipW = (inner - 5 * 6) / 6;
   roster.forEach((entry, index) => {
