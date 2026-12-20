@@ -226,11 +226,12 @@ export function stageShot(name, worldFor) {
     return { screen: session.outcome ? 'debrief' : 'flight', session, cockpit: false, records: PILOT_RECORD, feats: PILOT_FEATS, framing: { distance: 16, height: 5, side: 6 } };
   }
   if (name === 'cover') {
-    // The cover: TURBINE SLALOM over Goldmeadow, the yellow Kestrel a third of the frame wide,
-    // crew under the canopy, the glowing gate close ahead beside a turning rotor.
-    const session = sortie(worldFor, 'turbine-slalom', KESTREL);
-    flyPilot(session, slalomPilot, 60 * 200, (s) => s.state.next >= 3 && distanceToNextRing(s.state, s.plane.position) < 120);
-    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 14.5, height: 3.6, side: 2.5, lookAhead: 30, lookUp: 0 } };
+    // The cover: RIM SURVEY down the Vermilion Gorge in golden daylight, the cerulean Heron a third
+    // of the frame wide, gate 2 just flown (the survey office still on the radio), gate 3 near and
+    // glowing with gate 4 beyond it.
+    const session = sortie(worldFor, 'rim-survey', HERON);
+    flyGates(session, 60 * 120, (s) => s.state.next >= 2 && distanceToNextRing(s.state, s.plane.position) < 200, 62);
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 15, height: 6.2, side: 2, lookAhead: 30, lookUp: -1.2 } };
   }
   // canyon: RIM SURVEY down the Vermilion Gorge, the next gate ahead.
   const session = sortie(worldFor, 'rim-survey');

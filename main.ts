@@ -29,7 +29,7 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 /**
  * This game's own check: shots.json names 3 or 4 frames, every one is in screenshots/ as a JPEG,
- * and nothing else is there. Returns the problems found (empty when the set is complete).
+ * nothing else is there, and the frames are the four this entry hands in, in order. Returns the problems found (empty when the set is complete).
  */
 function screenshotProblems(root: string): string[] {
   const problems: string[] = [];
@@ -46,8 +46,19 @@ function screenshotProblems(root: string): string[] {
     }
   }
   for (const name of present) if (!listed.includes(name)) problems.push(`screenshots/${name} is not named in shots.json`);
+  // The set this entry hands in, in order: canyon cover, coast chase, cockpit final, mission board.
+  EXPECTED_SHOTS.forEach((name, i) => {
+    if (listed[i] !== name) problems.push(`shots.json frame ${i + 1} is ${listed[i] ?? 'missing'}, expected ${name}`);
+  });
   return problems;
 }
+
+const EXPECTED_SHOTS = [
+  '1-rim-survey-vermilion-gorge-chase.jpg',
+  '2-crosswind-circuit-saltwind-coast-chase.jpg',
+  '3-harrow-final-cockpit.jpg',
+  '4-mission-board-three-regions.jpg',
+];
 
 const shotProblems = screenshotProblems(here);
 if (shotProblems.length > 0) {

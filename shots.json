@@ -1,6 +1,6 @@
 [
-  { "name": "1-turbine-slalom-goldmeadow-chase.jpg", "query": "?shot=cover&seed=7" },
-  { "name": "2-brush-fire-vermilion-gorge.jpg", "query": "?shot=fire&seed=7" },
+  { "name": "1-rim-survey-vermilion-gorge-chase.jpg", "query": "?shot=cover&seed=7" },
+  { "name": "2-crosswind-circuit-saltwind-coast-chase.jpg", "query": "?shot=turn&seed=7" },
   { "name": "3-harrow-final-cockpit.jpg", "query": "?shot=final&seed=7" },
   { "name": "4-mission-board-three-regions.jpg", "query": "?shot=board&seed=7" }
 ]

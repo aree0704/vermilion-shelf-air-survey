@@ -151,6 +151,15 @@ with the autopilot flying. That makes every frame reproducible. `node tools/shoo
 set listed in `shots.json` using headless Chromium driven over the DevTools protocol, with Node's
 standard library only.
 
+The four frames handed in:
+
+1. `1-rim-survey-vermilion-gorge-chase.jpg`: the Heron down the Vermilion Gorge in golden light,
+   gate 3 glowing ahead, the survey office on the radio.
+2. `2-crosswind-circuit-saltwind-coast-chase.jpg`: the Kestrel banking toward the base gate over
+   Port Aven, with the sea, beach and harbour town below and the tower clearing it to land.
+3. `3-harrow-final-cockpit.jpg`: cockpit view on short final to Harrow Farm Strip, panel lit.
+4. `4-mission-board-three-regions.jpg`: the board with all 13 missions under their three regions.
+
 `tools/` also holds the headless checks:
 
 - `flight-check.mjs` (stability, stall, dive recovery)
