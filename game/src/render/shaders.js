@@ -219,15 +219,48 @@ void main() {
   float sunDot = max(dot(dir, uSunDir), 0.0);
   color += uSunColor * (pow(sunDot, 8.0) * 0.35 + pow(sunDot, 64.0) * 0.5);
   color = mix(color, uSunColor * 1.6 + vec3(0.2), smoothstep(0.9993, 0.9997, sunDot));
-  if (up > 0.0) {
-    float t = (1600.0 - uCamera.y * 0.2) / max(up, 0.02);
+  if (up > -0.02) {
+    float upc = max(up, 0.0);
+    vec3 glow = uSunColor * pow(sunDot, 10.0) * 0.4;
+    // Layer 1, highest: thin cirrus streaks drawn out along the wind.
+    float tc = 6500.0 / max(upc, 0.03);
+    vec2 cuv = (uCamera.xz + dir.xz * tc) / 9000.0 + vec2(uTime * 0.002, 0.0);
+    float streak = noise(vec2(cuv.x * 1.2, cuv.y * 7.0)) * 0.7 + noise(vec2(cuv.x * 3.0 + 4.0, cuv.y * 15.0)) * 0.3;
+    float cirrus = smoothstep(0.55, 0.85, streak) * smoothstep(0.02, 0.25, upc) * (0.25 + uCloudCover * 0.5);
+    color = mix(color, uCloudLit + glow, cirrus * 0.55);
+    // Layer 2: the broad mid deck.
+    float t = (1600.0 - uCamera.y * 0.2) / max(upc, 0.02);
     vec2 uv = (uCamera.xz + dir.xz * t) / 2600.0 + vec2(uTime * 0.004, 0.0);
     float c = clouds(uv);
     float shade = clouds(uv + uSunDir.xz * 0.05);
-    vec3 cloudColor = mix(uCloudLit, uCloudShade, clamp(shade * 0.9, 0.0, 1.0));
-    cloudColor += uSunColor * pow(sunDot, 10.0) * 0.4;
-    float fade = smoothstep(0.0, 0.18, up);
+    vec3 cloudColor = mix(uCloudLit, uCloudShade, clamp(shade * 0.9, 0.0, 1.0)) + glow;
+    float fade = smoothstep(0.0, 0.18, upc);
     color = mix(color, cloudColor, c * fade * 0.92);
+    // Layer 3: low puffy cumulus with dark bases, nearer and moving faster.
+    float tl = max(900.0 - uCamera.y * 0.3, 300.0) / max(upc, 0.02);
+    vec2 luv = (uCamera.xz + dir.xz * tl) / 1300.0 + vec2(uTime * 0.007, 3.7);
+    float puff = clouds(luv * 1.3 + 9.0);
+    float base = clouds(luv * 1.3 + 9.0 - uSunDir.xz * 0.08);
+    vec3 puffColor = mix(uCloudLit * 1.04, uCloudShade * 0.85, clamp(base * 1.1 - puff * 0.3, 0.0, 1.0)) + glow;
+    color = mix(color, puffColor, puff * smoothstep(0.03, 0.2, upc) * 0.85);
+    // Layer 4: banks of cumulus towers standing on the horizon all round, the far bank pale with
+    // haze, the near one taller with lit tops and shaded feet.
+    float az = atan(dir.z, dir.x);
+    for (int k = 0; k < 2; k++) {
+      float fk = float(k);
+      float towers = noise(vec2(az * (4.0 + fk * 2.0) + fk * 11.0, fk * 3.0)) * 0.7 + noise(vec2(az * (10.0 + fk * 4.0), 5.0 + fk)) * 0.3;
+      float height = sqrt(max(towers - (0.6 - uCloudCover * 0.35), 0.0)) * (0.05 + fk * 0.035);
+      // Billowed edges: the outline swells and dips in small round lobes.
+      height *= 0.8 + 0.2 * noise(vec2(az * 60.0, up * 90.0 + fk * 7.0));
+      if (height > 0.0 && up < height) {
+        float v = clamp(up / height, 0.0, 1.0);
+        vec3 bank = mix(uCloudShade, uCloudLit * 1.03, smoothstep(0.0, 0.9, v)) + glow;
+        bank = mix(bank, uHorizon, 0.55 - fk * 0.3);
+        float edge = smoothstep(0.0, 0.25, (height - up) / height);
+        color = mix(color, bank, edge * (0.75 + fk * 0.2));
+      }
+    }
+    if (up < 0.0) color = mix(color, uFogColor, clamp(-up * 30.0, 0.0, 1.0));
   } else {
     color = mix(uHorizon, uFogColor, clamp(-up * 6.0, 0.0, 1.0));
   }

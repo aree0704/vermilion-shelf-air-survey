@@ -1,6 +1,7 @@
 // The fuselage: a lofted eight-sided body from cowling to tail cone, with a cheat line along the
 // sides, a sloped windshield, cabin side windows and an exhaust stack. Nose points to -z.
-import { addBox, addLoft, addPanel, addQuad } from '../render/mesh-builder.js';
+import { addBox, addLoft, addPanel } from '../render/mesh-builder.js';
+import { addCabinShell, addPilot } from './airframe-details.js';
 
 export const FUSELAGE_SECTIONS = [
   { z: -4.25, w: 0.5, h: 0.48, y: 0.02 },
@@ -21,13 +22,13 @@ export function addFuselage(data, paint) {
     if (ring === 0) return paint.accent;
     return paint.body;
   }, true);
-  // Windshield: a sloped glass panel from the cowling top to the cabin roof, with a sun glint.
-  addQuad(data, [-0.6, 1.08, -1.66], [0.6, 1.08, -1.66], [0.52, 0.66, -2.62], [-0.52, 0.66, -2.62], paint.glass);
-  addPanel(data, [-0.42, 1.06, -1.74], [-0.18, 1.07, -1.72], [-0.08, 0.76, -2.45], [-0.3, 0.75, -2.48], paint.glint);
-  // Cabin side windows, standing just proud of the skin, split by a door post.
+  // Sun glint on the windshield (the glass itself is in addCabinGlass, drawn see-through).
+  addPanel(data, [-0.42, 1.075, -1.74], [-0.18, 1.085, -1.72], [-0.08, 0.775, -2.45], [-0.3, 0.765, -2.48], paint.glint);
+  // The pilot in the left seat and the dark cabin behind the windows.
+  addCabinShell(data, [0, 0.51, -0.6], [0.96, 0.82, 2.3]);
+  addPilot(data, [-0.3, 0.6, -1.0]);
   for (const side of [-1, 1]) {
     const x = side * 0.72;
-    addPanel(data, [x, 0.42, -1.5], [x, 0.42, 0.55], [x, 0.94, 0.45], [x, 0.94, -1.45], paint.glass);
     addBox(data, [x, 0.68, -0.47], [0.04, 0.54, 0.07], paint.body);
     // The trim stripe along the flank under the windows and tapering back to the tail.
     const xs = side * 0.715;
@@ -39,4 +40,13 @@ export function addFuselage(data, paint) {
   addBox(data, [0.5, -0.38, -3.1], [0.1, 0.1, 0.5], paint.metal);
   addBox(data, [0, -0.66, 1.4], [0.04, 0.3, 0.12], paint.metal);
   addBox(data, [0, 1.18, 1.6], [0.03, 0.34, 0.08], paint.metal);
+}
+
+/** Windshield and cabin side windows, as their own mesh so the renderer can draw them see-through. */
+export function addCabinGlass(data, paint) {
+  addPanel(data, [-0.6, 1.08, -1.66], [0.6, 1.08, -1.66], [0.52, 0.66, -2.62], [-0.52, 0.66, -2.62], paint.glass);
+  for (const side of [-1, 1]) {
+    const x = side * 0.72;
+    addPanel(data, [x, 0.42, -1.5], [x, 0.42, 0.55], [x, 0.94, 0.45], [x, 0.94, -1.45], paint.glass);
+  }
 }

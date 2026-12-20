@@ -4,6 +4,7 @@
 import { addBox, addLoft, addPanel, addQuad, addSlab, addCylinder, withTransform } from '../render/mesh-builder.js';
 import { mat4Multiply, mat4RotationZ, mat4Translation } from '../core/math3d.js';
 import { addStrut } from './wings.js';
+import { addCabinShell, addPilot, addRegistration, NAV_GREEN, NAV_RED, NAV_WHITE } from './airframe-details.js';
 
 const BODY = [
   { z: -4.7, w: 0.22, h: 0.22, y: 0.0 },
@@ -36,15 +37,13 @@ function addCondorBody(data, paint) {
     if (side >= 4 && side <= 6) return paint.belly;
     return paint.body;
   }, true);
-  // Windshield with its glint, and four cabin windows a side over a cheat line.
-  addQuad(data, [-0.66, 1.06, -1.85], [0.66, 1.06, -1.85], [0.56, 0.62, -3.0], [-0.56, 0.62, -3.0], paint.glass);
-  addPanel(data, [-0.42, 0.98, -2.05], [-0.2, 1.0, -2.0], [-0.08, 0.74, -2.75], [-0.28, 0.72, -2.8], paint.glint);
+  // Windshield glint (the glass is in addCondorGlass), then the crew of two in the dark cabin.
+  addPanel(data, [-0.42, 0.995, -2.05], [-0.2, 1.015, -2.0], [-0.08, 0.755, -2.75], [-0.28, 0.735, -2.8], paint.glint);
+  addCabinShell(data, [0, 0.45, -0.3], [1.0, 0.8, 3.8]);
+  addPilot(data, [-0.32, 0.58, -1.45]);
+  addPilot(data, [0.32, 0.58, -1.45], { shirt: [0.92, 0.92, 0.9], cap: [0.62, 0.1, 0.14] });
   for (const side of [-1, 1]) {
     const x = side * 0.8;
-    for (let i = 0; i < 4; i += 1) {
-      const z0 = -1.6 + i * 0.82;
-      addPanel(data, [x, 0.42, z0], [x, 0.42, z0 + 0.56], [x, 0.82, z0 + 0.52], [x, 0.82, z0 + 0.04], paint.glass);
-    }
     addPanel(data, [x, 0.12, -4.1], [x, 0.12, 3.0], [x, 0.3, 3.0], [x, 0.3, -4.1], paint.trim);
     addPanel(data, [x * 0.7, 0.2, 3.0], [side * 0.22, 0.48, 5.4], [side * 0.22, 0.58, 5.4], [x * 0.7, 0.38, 3.0], paint.trim);
   }
@@ -109,12 +108,25 @@ function addWheel(data, x, y, z, r, w, paint) {
   });
 }
 
+function addCondorGlass(data, paint) {
+  addPanel(data, [-0.66, 1.06, -1.85], [0.66, 1.06, -1.85], [0.56, 0.62, -3.0], [-0.56, 0.62, -3.0], paint.glass);
+  for (const side of [-1, 1]) {
+    const x = side * 0.8;
+    for (let i = 0; i < 4; i += 1) {
+      const z0 = -1.6 + i * 0.82;
+      addPanel(data, [x, 0.42, z0], [x, 0.42, z0 + 0.56], [x, 0.82, z0 + 0.52], [x, 0.82, z0 + 0.04], paint.glass);
+    }
+  }
+}
+
 function addCondorGear(data, paint) {
   addStrut(data, [0, -0.45, -3.6], [0, -1.2, -3.65], 0.06, paint.metal);
   addWheel(data, 0, -1.22, -3.65, 0.28, 0.16, paint);
   for (const side of [-1, 1]) {
     const x = side * NACELLE_X;
     addStrut(data, [x, -0.55, -0.4], [x, -1.12, -0.35], 0.07, paint.metal);
+    // Drag brace raked back from the leg to the nacelle.
+    addStrut(data, [x, -0.95, -0.37], [x, -0.5, 0.25], 0.04, paint.metal);
     addWheel(data, x - side * 0.12, -1.16, -0.35, 0.34, 0.16, paint);
     addWheel(data, x + side * 0.12, -1.16, -0.35, 0.34, 0.16, paint);
     addBox(data, [x, -0.62, -0.35], [0.22, 0.06, 0.6], paint.belly);
@@ -127,7 +139,17 @@ export const CONDOR_MODEL = {
     addCondorBody(data, paint);
     addCondorWing(data, paint);
     addCondorTail(data, paint);
+    // Registration on the right wing outboard of the engine.
+    addRegistration(data, this.registration, (u, v) => wingPoint(1, 0.42 + u * 0.44, 0.1 + v * 0.55), paint.trim);
   },
+  registration: 'VS-CDR',
+  glass: addCondorGlass,
+  lights: [
+    { at: [-6.54, 0.14, -0.6], color: NAV_RED },
+    { at: [6.54, 0.14, -0.6], color: NAV_GREEN },
+    { at: [0, 0.55, 6.15], color: NAV_WHITE },
+    { at: [0, 2.72, 5.7], color: NAV_RED },
+  ],
   gear: addCondorGear,
   foldingGear: true,
   hubs: [[-NACELLE_X, NACELLE_Y, -2.5], [NACELLE_X, NACELLE_Y, -2.5]],

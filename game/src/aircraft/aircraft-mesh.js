@@ -8,6 +8,7 @@ import { HERON_MODEL } from './heron-model.js';
 import { KESTREL_MODEL } from './kestrel-model.js';
 import { CONDOR_MODEL } from './condor-model.js';
 import { LIVERIES } from './livery.js';
+import { addNavHalos, addNavLamps } from './airframe-details.js';
 
 export const AIRCRAFT_MODELS = { heron: HERON_MODEL, kestrel: KESTREL_MODEL, condor: CONDOR_MODEL };
 
@@ -23,6 +24,9 @@ export function buildAircraftMeshes(gl, modelName, liveryName) {
     model,
     body: build((data) => model.body(data, paint)),
     gear: build((data) => model.gear(data, paint)),
+    glass: model.glass ? build((data) => model.glass(data, paint)) : null,
+    lamps: model.lights ? build((data) => addNavLamps(data, model.lights)) : null,
+    halos: model.lights ? build((data) => addNavHalos(data, model.lights)) : null,
     spinner: build(addSpinner),
     blades: build(addBlades),
     disc: build(addPropDisc),
@@ -55,6 +59,14 @@ export function aircraftDraws(meshes, plane, options) {
     draws.push({ mesh: meshes.blades, model: mat4Multiply(hub, spin), tint: options.tint });
     if (options.rpm > 0.35) draws.push({ mesh: meshes.disc, model: hub, alpha: Math.min(0.28, (options.rpm - 0.35) * 0.6), emissive: 0.4, transparent: true });
   });
+  // See-through glass over the crew, self-lit navigation lamps, and their soft halos, which
+  // pulse gently with time.
+  if (meshes.glass) draws.push({ mesh: meshes.glass, model, alpha: 0.42, specular: 1, transparent: true });
+  if (meshes.lamps) {
+    draws.push({ mesh: meshes.lamps, model, emissive: 1 });
+    const pulse = options.time === undefined ? 1 : 0.6 + 0.4 * Math.abs(Math.sin(options.time * 3.1));
+    draws.push({ mesh: meshes.halos, model, emissive: 1, alpha: 0.2 * pulse, transparent: true });
+  }
   return draws;
 }
 

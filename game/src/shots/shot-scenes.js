@@ -210,7 +210,14 @@ export function stageShot(name, worldFor) {
     for (let i = 0; i < 60 && session.outcome; i += 1) stepSession(session, { pitch: 0, roll: 0, yaw: 0 }, STEP);
     return { screen: session.outcome ? 'debrief' : 'flight', session, cockpit: false, records: PILOT_RECORD, feats: PILOT_FEATS, framing: { distance: 16, height: 5, side: 6 } };
   }
-  // cover
+  if (name === 'cover') {
+    // The cover: TURBINE SLALOM over Goldmeadow, the yellow Kestrel a third of the frame wide,
+    // crew under the canopy, the glowing gate close ahead beside a turning rotor.
+    const session = sortie(worldFor, 'turbine-slalom', KESTREL);
+    flyPilot(session, slalomPilot, 60 * 200, (s) => s.state.next >= 3 && distanceToNextRing(s.state, s.plane.position) < 120);
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 14.5, height: 3.6, side: 2.5, lookAhead: 30, lookUp: 0 } };
+  }
+  // canyon: RIM SURVEY down the Vermilion Gorge, the next gate ahead.
   const session = sortie(worldFor, 'rim-survey');
   flyGates(session, 60 * 120, (s) => {
     if (s.state.next < 3) return false;

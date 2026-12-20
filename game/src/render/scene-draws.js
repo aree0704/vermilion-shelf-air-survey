@@ -43,7 +43,7 @@ export function frameDraws(world, atmosphere, plane, options) {
   planes.forEach((each, index) => {
     if (index === 0 && options.cockpit) return;
     const type = world.fleet[each.airframe ? each.airframe.id : 'heron'] || world.fleet.heron;
-    draws.push(...aircraftDraws(type.meshes, each, { propAngle: each.propAngle, rpm: each.rpm }));
+    draws.push(...aircraftDraws(type.meshes, each, { propAngle: each.propAngle, rpm: each.rpm, time: options.time }));
     const shadow = shadowDraw(type.shadow, each, world.heightmap);
     if (shadow) draws.push(shadow);
   });

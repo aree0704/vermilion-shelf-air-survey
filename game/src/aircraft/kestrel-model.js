@@ -4,6 +4,7 @@
 import { addBox, addLoft, addPanel, addSlab, addCylinder, withTransform } from '../render/mesh-builder.js';
 import { mat4Multiply, mat4RotationZ, mat4Translation } from '../core/math3d.js';
 import { addStrut } from './wings.js';
+import { addCabinShell, addPilot, addRegistration, NAV_GREEN, NAV_RED, NAV_WHITE } from './airframe-details.js';
 
 const BODY = [
   { z: -3.72, w: 0.42, h: 0.42, y: 0.05 },
@@ -42,7 +43,11 @@ function addKestrelBody(data, paint) {
     if (ring === 0) return paint.accent;
     return paint.body;
   }, true);
-  addLoft(data, CANOPY, 8, (ring, side) => (side >= 4 && side <= 6 ? paint.body : paint.glass), true);
+  // Student in front, instructor behind, in the dark tub under the bubble canopy (the canopy glass
+  // itself is drawn see-through from addKestrelGlass).
+  addCabinShell(data, [0, 0.6, -0.25], [0.56, 0.6, 2.0]);
+  addPilot(data, [0, 0.66, -0.8]);
+  addPilot(data, [0, 0.7, 0.3],{ shirt: [0.22, 0.42, 0.62], cap: [0.9, 0.16, 0.12] });
   // Canopy frame hoops and the sun glint on the glass.
   addBox(data, [0, 1.12, -0.45], [0.86, 0.05, 0.06], paint.trim);
   addPanel(data, [-0.2, 1.11, -1.2], [0.06, 1.12, -1.2], [0.08, 1.13, -0.7], [-0.18, 1.12, -0.7], paint.glint);
@@ -107,6 +112,10 @@ function addSpattedWheel(data, x, y, z, r, paint) {
   ], 6, () => paint.body, true);
 }
 
+function addKestrelGlass(data, paint) {
+  addLoft(data, CANOPY, 8, () => paint.glass, true);
+}
+
 function addKestrelGear(data, paint) {
   // Fixed gear: nose leg and two spatted mains on sprung legs from the wing.
   addStrut(data, [0, -0.4, -2.95], [0, -1.2, -3.0], 0.05, paint.metal);
@@ -125,7 +134,18 @@ export const KESTREL_MODEL = {
     addKestrelBody(data, paint);
     addKestrelWing(data, paint);
     addKestrelTail(data, paint);
+    addRegistration(data, this.registration, (u, v) => wingPoint(1, 0.14 + u * 0.68, 0.1 + v * 0.56), paint.trim);
+    // Tailplane braces: thin struts from the rear fuselage up under each half of the tailplane.
+    for (const side of [-1, 1]) addStrut(data, [side * 0.12, 0.08, 3.2], [side * 1.1, 0.27, 3.75], 0.03, paint.metal);
   },
+  registration: 'VS-KTR',
+  glass: addKestrelGlass,
+  lights: [
+    { at: [-5.04, 0.21, -0.95], color: NAV_RED },
+    { at: [5.04, 0.21, -0.95], color: NAV_GREEN },
+    { at: [0, 0.45, 4.6], color: NAV_WHITE },
+    { at: [0, 1.83, 4.3], color: NAV_RED },
+  ],
   gear: addKestrelGear,
   foldingGear: false,
   hubs: [[0, 0.05, -3.75]],

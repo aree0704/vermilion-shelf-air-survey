@@ -4,7 +4,7 @@ import { addQuad, addSlab, addBox } from '../render/mesh-builder.js';
 
 export const WING = { span: 11.2, rootChord: 1.9, tipChord: 1.35, rootY: 1.2, dihedral: 0.26, leadingZ: -1.6 };
 
-function wingPoint(side, t, chordFraction) {
+export function wingPoint(side, t, chordFraction) {
   const halfSpan = WING.span / 2;
   const chord = WING.rootChord + (WING.tipChord - WING.rootChord) * t;
   const lead = WING.leadingZ + t * 0.18;
@@ -43,6 +43,11 @@ export function addWings(data, paint) {
     const tip = wingPoint(side, 0.42, 0.3);
     tip[1] -= t;
     addStrut(data, root, tip, 0.06, paint.metal);
+    // Jury strut: a short brace from mid-strut up to the wing, as on real strutted high wings.
+    const mid = [root[0] + (tip[0] - root[0]) * 0.55, root[1] + (tip[1] - root[1]) * 0.55, root[2] + (tip[2] - root[2]) * 0.55];
+    const above = wingPoint(side, 0.27, 0.3);
+    above[1] -= t;
+    addStrut(data, mid, above, 0.035, paint.metal);
     // Leading-edge landing light.
     addBox(data, wingPoint(side, 0.3, 0.02), [0.22, 0.06, 0.04], [1, 0.95, 0.75]);
   }
