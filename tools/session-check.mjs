@@ -1,17 +1,19 @@
-// Headless sortie test: runs the LONG FERRY final approach through the real flight session (the
-// same code the game and the debrief screenshot use) and traces the touchdown and rollout.
+// Headless sortie test: runs the LONG FERRY final approach to Harrow through the real flight
+// session (the same code the game and the debrief screenshot use) and traces the touchdown and
+// rollout; flies the Kettle Medevac by autopilot; then every mission of every region hands-off.
 import { createFlightSession, stepSession, sessionAction } from '../game/src/session/flight-session.js';
 import { AIRFRAMES } from '../game/src/flight/airframe-catalog.js';
 import { missionById, MISSIONS } from '../game/src/missions/mission-catalog.js';
 import { approachControls, finalApproachPoint } from '../game/src/flight/autopilot.js';
 import { getAirfield, runwayLocal } from '../game/src/world/airfields.js';
-import { createHeightmap } from '../game/src/world/terrain-heightmap.js';
+import { regionHeightmap } from '../game/src/world/regions.js';
 import { cross, normalize } from '../game/src/core/math3d.js';
 import { STEP } from '../game/src/core/config.js';
 
-const heightmap = createHeightmap(Number(process.argv[2] || 7), 'mesa');
+const seed = Number(process.argv[2] || 7);
+let heightmap = regionHeightmap(seed, 'grassland');
 const session = createFlightSession(missionById('long-ferry'), { heightmap });
-const field = getAirfield('saltpan');
+const field = getAirfield('harrow');
 const plane = session.plane;
 const p = finalApproachPoint(field, 1800);
 session.state.airborne = true;
@@ -34,6 +36,7 @@ console.log('outcome', session.outcome && session.outcome.result, session.outcom
 
 // KETTLE MEDEVAC flown from its real start by the autopilot: damaged engine, dusk gusts.
 {
+  heightmap = regionHeightmap(seed, 'canyon');
   const s = createFlightSession(missionById('kettle-medevac'), { heightmap });
   const kettle = getAirfield('kettle');
   for (let i = 0; i < 60 * 300 && !s.outcome; i += 1) stepSession(s, approachControls(s.plane, kettle, s.plane.heightAboveGround), STEP);
@@ -49,6 +52,7 @@ console.log('outcome', session.outcome && session.outcome.result, session.outcom
 // the HUD answers every step (a SPACE drop is tried at 20 s where the mission has one).
 let broken = 0;
 for (const airframe of AIRFRAMES) for (const mission of MISSIONS) {
+  heightmap = regionHeightmap(seed, mission.region);
   const s = createFlightSession(mission, { heightmap }, airframe);
   const start = s.plane.position.slice();
   const startAgl = Math.round(start[1] - heightmap.surfaceAt(start[0], start[2]));

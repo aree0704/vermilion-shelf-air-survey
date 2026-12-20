@@ -1,6 +1,7 @@
-// Mission 8, DEAD STICK: the engine has seized at 3,000 ft over the eastern shelf. No power, no
-// second try: hold best-glide speed, choose a strip you can reach (Vermilion is the long one),
-// plan the circuit with height to spare and land. Any strip counts; the landing is scored.
+// DEAD STICK (Goldmeadow Plains): the engine has seized over the farmland. No power, no second
+// try: hold best-glide speed, choose a strip you can reach (Meadowbrook is the long grass one),
+// plan the circuit with height to spare and land. Any strip counts, and a flat field is better
+// than a hedge; the landing is scored.
 import { getAirfield, runwayWorld } from '../world/airfields.js';
 import { watchLanding, approachHud, landingLines } from './field-landing.js';
 import { UNITS } from '../core/config.js';
@@ -10,28 +11,29 @@ const BEST_GLIDE = 34;
 export const deadStick = {
   id: 'dead-stick',
   name: 'DEAD STICK',
-  place: 'EASTERN SHELF',
-  atmosphere: 'afternoon',
+  region: 'grassland',
+  place: 'MEADOWBROOK STRIP',
+  atmosphere: 'harvest',
   goal: 'ENGINE-OUT GLIDE',
   short: 'GLIDE',
   objective: 'Glide to a strip with the engine dead',
-  targetField: 'vermilion',
-  targetLabel: 'VERMILION',
+  targetField: 'meadowbrook',
+  targetLabel: 'MEADOWBROOK',
   briefing: [
     'The engine seized at 2,100 ft. There is no power.',
     `Hold best glide (${Math.round(BEST_GLIDE * UNITS.knots)} kt), flaps up, gear up until`,
-    'the strip is made. Vermilion is 4 km south-west; any',
-    'strip counts. Too high is as bad as too low: S-turn.',
+    'the strip is made. Meadowbrook is 4 km south-west;',
+    'any strip counts. Too high is as bad as too low.',
   ],
   start() {
-    // 3.7 km north-east of Vermilion over the eastern shelf, 2,100 ft above the field, heading
+    // 3.7 km north-east of Meadowbrook over the fields, 2,100 ft above the strip, heading
     // south-west: the strip is reachable, but the approach must be planned to land northbound.
-    const field = getAirfield('vermilion');
+    const field = getAirfield('meadowbrook');
     const [x, z] = runwayWorld(field, 2800, 1500);
     return { x, y: field.elevation + 650, z, heading: Math.PI + 0.35, speed: 36, gearDown: false, throttle: 0, fuel: 40, damage: { engine: 100 } };
   },
   setup() {
-    return { field: getAirfield('vermilion'), landing: null, airborne: true, engineKilled: false };
+    return { field: getAirfield('meadowbrook'), landing: null, airborne: true, engineKilled: false };
   },
   update(state, ctx) {
     const plane = ctx.plane;
@@ -42,7 +44,7 @@ export const deadStick = {
       ctx.message('ENGINE SEIZED: BEST GLIDE NOW', 'bad');
     }
     plane.throttle = 0;
-    watchLanding(state, ctx, 'vermilion', (landing, field) => ctx.finish('success', `DEAD-STICK LANDING AT ${field.name.split(' ')[0]} · ${landing.grade}`), true);
+    watchLanding(state, ctx, 'meadowbrook', (landing, field) => ctx.finish('success', `DEAD-STICK LANDING AT ${field.name.split(' ')[0]} · ${landing.grade}`), true);
     if (ctx.elapsed > 420) ctx.finish('failed', 'OUT OF TIME');
   },
   hud(state, plane) {

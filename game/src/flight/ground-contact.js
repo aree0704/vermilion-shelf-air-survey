@@ -25,7 +25,8 @@ function slopeAt(heightmap, x, z) {
   return Math.hypot(dx, dz) / (2 * e);
 }
 
-function crash(plane, cause, detail) {
+/** End the flight in a crash with its cause (also used for collisions with structures). */
+export function crash(plane, cause, detail) {
   plane.crashed = true;
   plane.crash = {
     cause,
@@ -63,7 +64,10 @@ function touchdown(plane, heightmap, ground) {
   };
   plane.touchdowns.push(record);
   plane.lastTouchdown = record;
-  if (water) return crash(plane, 'DITCHED IN THE RIVER', `Touched the water at ${Math.round(plane.airspeed * UNITS.knots)} kt. The gorge floor is no runway.`);
+  if (water) {
+    const sea = heightmap.look === 'coast';
+    return crash(plane, sea ? 'DITCHED IN THE SEA' : 'DITCHED IN THE RIVER', `Touched the water at ${Math.round(plane.airspeed * UNITS.knots)} kt. ${sea ? 'A landplane cannot alight on the sea.' : 'The river is no runway.'}`);
+  }
   if (plane.gearPosition < 0.9) return crash(plane, 'BELLY LANDING: GEAR UP', `The gear was ${plane.gearPosition < 0.1 ? 'up' : 'still in transit'} at touchdown. Press G and wait for GEAR DOWN.`);
   if (sink > LIMITS.crashSink) return crash(plane, 'GEAR COLLAPSED', `Hit the ground at ${Math.round(fpm)} fpm (limit ${Math.round(LIMITS.crashSink * UNITS.fpm)}). Flare earlier and hold power.`);
   if (Math.abs(bank) > LIMITS.maxTouchdownBank) return crash(plane, 'WINGTIP STRIKE', `Touched down banked ${Math.round(Math.abs(bank) * 57.3)} deg ${bank > 0 ? 'right' : 'left'}. Level the wings before the flare.`);
@@ -103,7 +107,7 @@ function rollOnGround(plane, heightmap, controls, dt) {
   const events = [];
   const [x, , z] = plane.position;
   const ground = heightmap.heightAt(x, z);
-  if (ground < heightmap.waterLevel + 0.3) return crash(plane, 'RAN INTO THE RIVER', 'Rolled off the end of the ground into the water.');
+  if (ground < heightmap.waterLevel + 0.3) return crash(plane, heightmap.look === 'coast' ? 'RAN INTO THE SEA' : 'RAN INTO THE RIVER', 'Rolled off the end of the ground into the water.');
   // Level the wings and keep the nose between flat and the tail-strike angle.
   const flatForward = normalize([plane.forward[0], 0, plane.forward[2]]);
   let pitch = pitchAngle(plane);

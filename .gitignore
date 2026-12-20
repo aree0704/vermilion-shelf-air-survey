@@ -2,3 +2,4 @@ out/
 out-check/
 node_modules/
 .shoot-profile/
+tmp/

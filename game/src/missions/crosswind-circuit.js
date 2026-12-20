@@ -1,6 +1,7 @@
-// Mission 9, CROSSWIND CIRCUIT: pattern work at Vermilion Field in a gusty 17 kt crosswind. Fly
-// the right-hand circuit through four gates (crosswind, downwind, end of downwind, base) at the
-// right heights, then land on the centre line while the wind tries to push you off it.
+// CROSSWIND CIRCUIT (Saltwind Coast): pattern work at Port Aven Field in a gusty 17 kt sea breeze
+// blowing straight off the water across the runway. Fly the right-hand circuit over the hills
+// through four gates (crosswind, downwind, end of downwind, base) at the right heights, then land
+// on the centre line while the wind tries to push you off it.
 import { getAirfield, runwayWorld } from '../world/airfields.js';
 import { ringDraws } from '../world/target-ring.js';
 import { checkNextRing, distanceToNextRing, gateGuidance, ringPoints, ringsPassed } from './ring-gates.js';
@@ -9,7 +10,7 @@ import { playCue } from '../audio/warning-sounds.js';
 
 // Gate points in runway coordinates: along (+ toward the far end), across (+ right), height (m).
 const START = [700, 0];
-// A right-hand circuit, over the low eastern shelf (the west side rises in ridges).
+// A right-hand circuit, inland over the hills (the left side is the beach and the sea).
 const GATES = [
   { name: 'CROSSWIND', along: 1300, across: 500, height: 190 },
   { name: 'DOWNWIND', along: 300, across: 1150, height: 300 },
@@ -31,26 +32,27 @@ function circuitRings(field) {
 export const crosswindCircuit = {
   id: 'crosswind-circuit',
   name: 'CROSSWIND CIRCUIT',
-  place: 'VERMILION FIELD',
+  region: 'coast',
+  place: 'PORT AVEN FIELD',
   atmosphere: 'crosswind',
   goal: 'PATTERN + LANDING',
   short: 'CIRCUIT',
   objective: 'Fly the 4 circuit gates, then land',
-  targetField: 'vermilion',
+  targetField: 'port-aven',
   targetLabel: 'GATE',
   briefing: [
-    'Check ride: a right-hand circuit in a 17 kt crosswind.',
+    'Check ride: a right-hand circuit in a 17 kt sea breeze.',
     'Climb out, then fly the crosswind, downwind and base',
     'gates at their heights. Crab into the wind on final,',
     'kick straight and land on the centre line.',
   ],
   start() {
-    const field = getAirfield('vermilion');
+    const field = getAirfield('port-aven');
     const [x, z] = runwayWorld(field, START[0], START[1]);
     return { x, y: field.elevation + 110, z, heading: field.heading, speed: 42, gearDown: false, flaps: 1, throttle: 0.85, fuel: 70 };
   },
   setup() {
-    const field = getAirfield('vermilion');
+    const field = getAirfield('port-aven');
     return { field, rings: circuitRings(field), next: 0, points: 0, landing: null, airborne: true };
   },
   update(state, ctx) {
@@ -67,7 +69,7 @@ export const crosswindCircuit = {
         playCue('miss');
       }
     }
-    watchLanding(state, ctx, 'vermilion', (landing) => {
+    watchLanding(state, ctx, 'port-aven', (landing) => {
       const passed = ringsPassed(state);
       if (passed >= 3) ctx.finish('success', `CIRCUIT ${passed} / 4 · LANDING ${landing.grade}`);
       else ctx.finish('failed', `LANDED, BUT ONLY ${passed} OF 4 GATES`);
@@ -99,7 +101,7 @@ export const crosswindCircuit = {
     return ringDraws(assets.ring, state.rings, state.next, time, eye);
   },
   score(state) {
-    const lines = [['CIRCUIT GATES', `${ringsPassed(state)} / 4  ${state.points} PTS`], ...landingLines(state.landing, 'VERMILION')];
+    const lines = [['CIRCUIT GATES', `${ringsPassed(state)} / 4  ${state.points} PTS`], ...landingLines(state.landing, 'PORT AVEN')];
     return { points: state.points + (state.landing ? state.landing.points * 5 : 0), lines, landing: state.landing };
   },
 };

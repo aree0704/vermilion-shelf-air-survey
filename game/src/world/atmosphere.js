@@ -124,6 +124,74 @@ ATMOSPHERES.crosswind = {
   turbulence: 0.5,
 };
 
+// The coast and the plains: a clear sea-breeze morning, a grey squall over the water, a bright
+// summer day over the fields and a long gold harvest evening.
+ATMOSPHERES.seabreeze = {
+  label: 'MORNING · SEA BREEZE',
+  sunDir: normalize([-0.5, 0.62, 0.45]),
+  sunColor: rgb(0xfff0d8),
+  zenith: rgb(0x2c7ccc),
+  horizon: rgb(0xcfe6f0),
+  fogColor: rgb(0xd6e4ea),
+  skyFill: rgb(0x7098bc),
+  groundFill: rgb(0x5a7a5a),
+  cloudLit: rgb(0xffffff),
+  cloudShade: rgb(0xaab8c8),
+  cloudCover: 0.5,
+  fogDensity: 0.0001,
+  wind: [5, 0, 2],
+  turbulence: 0.3,
+};
+ATMOSPHERES.squall = {
+  label: 'SQUALL · RAIN SHOWERS',
+  sunDir: normalize([0.4, 0.5, 0.55]),
+  sunColor: rgb(0xb8c0c8),
+  zenith: rgb(0x4a5a6e),
+  horizon: rgb(0xa8b4bc),
+  fogColor: rgb(0x98a4ac),
+  skyFill: rgb(0x6a7a8a),
+  groundFill: rgb(0x4a5a52),
+  cloudLit: rgb(0xd8dde2),
+  cloudShade: rgb(0x5a6470),
+  cloudCover: 0.82,
+  fogDensity: 0.00024,
+  wind: [-7, 0, 4],
+  turbulence: 0.7,
+  rain: true,
+};
+ATMOSPHERES.summer = {
+  label: 'SUMMER NOON',
+  sunDir: normalize([-0.3, 0.85, 0.35]),
+  sunColor: rgb(0xfff2d6),
+  zenith: rgb(0x2f80d0),
+  horizon: rgb(0xd4e8f2),
+  fogColor: rgb(0xdce8e8),
+  skyFill: rgb(0x7aa0c0),
+  groundFill: rgb(0x5a7040),
+  cloudLit: rgb(0xffffff),
+  cloudShade: rgb(0xb0bccc),
+  cloudCover: 0.46,
+  fogDensity: 0.0001,
+  wind: [4, 0, -3],
+  turbulence: 0.35,
+};
+ATMOSPHERES.harvest = {
+  label: 'HARVEST EVENING',
+  sunDir: normalize([0.75, 0.26, -0.3]),
+  sunColor: rgb(0xffc888),
+  zenith: rgb(0x4a7ab4),
+  horizon: rgb(0xf0d0a0),
+  fogColor: rgb(0xe6caa0),
+  skyFill: rgb(0x60729a),
+  groundFill: rgb(0x6a5a30),
+  cloudLit: rgb(0xffe2b8),
+  cloudShade: rgb(0xa89090),
+  cloudCover: 0.38,
+  fogDensity: 0.00012,
+  wind: [-3, 0, 2],
+  turbulence: 0.2,
+};
+
 export function getAtmosphere(name) {
   return ATMOSPHERES[name] || ATMOSPHERES.afternoon;
 }

@@ -73,6 +73,7 @@ uniform vec3 uTint;
 uniform float uEmissive;
 uniform float uSpecular;
 uniform float uWater;
+uniform float uWaves;
 uniform float uTime;
 uniform float uAlpha;
 out vec4 outColor;
@@ -126,6 +127,20 @@ void main() {
     base *= 0.92 + 0.1 * vColor.r;
     float edge = vColor.r + 0.1 * sin(s * 0.21 + uTime * 1.7);
     foam = smoothstep(0.62, 0.9, edge);
+    if (uWaves > 0.0) {
+      // Open sea: a surf line rolling in over the shallows, and whitecaps that come and go.
+      float surf = smoothstep(0.3, 0.45, vColor.r) * smoothstep(0.62, 0.48, vColor.r);
+      surf *= smoothstep(0.55, 0.95, sin(s * 0.06 - uTime * 1.4 + sin(t * 0.01) * 3.0) * 0.5 + 0.5);
+      vec2 cellPos = vWorld.xz / 26.0;
+      vec2 cell = floor(cellPos);
+      float r = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 f = fract(cellPos) - 0.5;
+      float life = fract(r * 7.0 + uTime * 0.12);
+      float cap = step(0.9, r) * smoothstep(0.2, 0.04, length(f * vec2(1.0, 2.4))) * smoothstep(0.0, 0.25, life) * smoothstep(1.0, 0.55, life);
+      float open = 1.0 - smoothstep(0.1, 0.3, vColor.r);
+      foam = max(foam, max(surf * 0.85, cap * open * (1.0 - smoothstep(1200.0, 3600.0, dist))) * uWaves);
+      base *= mix(1.04, 0.9, open);
+    }
   }
   vec3 light = uSunColor * sunLight + mix(uGroundFill, uSkyFill, hemi);
   // Shade side: a cool, soft tint where the sun does not reach (cliff faces turned away).

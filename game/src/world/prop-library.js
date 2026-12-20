@@ -27,7 +27,7 @@ export function buildPropKinds(gl, ids, extra = {}) {
     const spec = builders[id];
     const data = createMeshData();
     spec.build(data, createRandom(id.length * 977 + id.charCodeAt(0)));
-    kinds[id] = { mesh: uploadBaseMesh(gl, data), thin: spec.thin !== false, height: spec.height };
+    kinds[id] = { mesh: uploadBaseMesh(gl, data), thin: spec.thin !== false, height: spec.height, reach: spec.reach };
   }
   return kinds;
 }

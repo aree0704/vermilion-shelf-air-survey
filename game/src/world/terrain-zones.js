@@ -15,14 +15,27 @@ export const ZONE_LIMITS = {
   flatSlope: 0.9,
 };
 
+// The other regions keep the same zone names with their own heights: on the coast the sand zone
+// is the beach, riparian is the dune grass and floor the green hills; on the plains the water's
+// edge is a thin muddy bank and everything above the meadow strip is farmland.
+const ZONE_SETS = {
+  mesa: ZONE_LIMITS,
+  coast: { wet: 0.5, sand: 3.6, riparian: 8, floor: 46, cliffSlope: 0.72, flatSlope: 0.84 },
+  grass: { wet: 0.6, sand: 1.4, riparian: 5, floor: 30, cliffSlope: 0.7, flatSlope: 0.82 },
+};
+
+export function zoneLimits(look) {
+  return ZONE_SETS[look] || ZONE_LIMITS;
+}
+
 /** Zone of ground at height `h` with face-normal height `ny` (1 = flat) over water level `water`. */
-export function zoneOf(h, ny, water) {
+export function zoneOf(h, ny, water, limits = ZONE_LIMITS) {
   const above = h - water;
-  if (above < ZONE_LIMITS.wet) return 'wet';
-  if (ny < ZONE_LIMITS.cliffSlope) return 'cliff';
-  if (above < ZONE_LIMITS.sand) return 'sand';
-  if (above < ZONE_LIMITS.riparian) return 'riparian';
-  if (above < ZONE_LIMITS.floor) return 'floor';
+  if (above < limits.wet) return 'wet';
+  if (ny < limits.cliffSlope) return 'cliff';
+  if (above < limits.sand) return 'sand';
+  if (above < limits.riparian) return 'riparian';
+  if (above < limits.floor) return 'floor';
   return 'rim';
 }
 
@@ -35,5 +48,5 @@ export function groundNormalY(heightmap, x, z, e = 6) {
 
 /** Zone of the ground under (x, z). */
 export function zoneAt(heightmap, x, z) {
-  return zoneOf(heightmap.heightAt(x, z), groundNormalY(heightmap, x, z), heightmap.waterLevel);
+  return zoneOf(heightmap.heightAt(x, z), groundNormalY(heightmap, x, z), heightmap.waterLevel, heightmap.zones);
 }

@@ -15,8 +15,8 @@ export function drawTitleScreen(ctx, counts, time) {
   ctx.fillRect(0, 0, W, H);
   outlinedText(ctx, 'VERMILION SHELF', W / 2, 120, 76, COLORS.text, 'center');
   outlinedText(ctx, 'AIR SURVEY', W / 2, 172, 40, COLORS.accent, 'center');
-  outlinedText(ctx, 'BUSH FLYING OVER THE TERRACED CANYONS OF THE SHELF', W / 2, 212, 20, COLORS.text, 'center');
-  const facts = [`${counts.missions} MISSIONS`, `${counts.airframes} AIRFRAMES`, `${counts.feats} FEATS`, 'FUEL AND DAMAGE', 'SCORED LANDINGS', 'CHASE + COCKPIT'];
+  outlinedText(ctx, 'BUSH FLYING OVER DESERT CANYON, SEA COAST AND GRASSLAND', W / 2, 212, 20, COLORS.text, 'center');
+  const facts = [`${counts.missions} MISSIONS`,`${counts.airframes} AIRFRAMES`, `${counts.feats} FEATS`, 'FUEL AND DAMAGE', 'SCORED LANDINGS', 'CHASE + COCKPIT'];
   let x = W / 2 - 3 * 196 + 6;
   for (const fact of facts) {
     panel(ctx, x, 236, 184, 36, { radius: 6 });

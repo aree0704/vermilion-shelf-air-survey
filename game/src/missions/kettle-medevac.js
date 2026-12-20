@@ -10,6 +10,7 @@ import { runwayUnder } from '../flight/ground-contact.js';
 export const kettleMedevac = {
   id: 'kettle-medevac',
   name: 'KETTLE MEDEVAC',
+  region: 'canyon',
   place: 'KETTLE MESA STRIP',
   atmosphere: 'dusk',
   goal: 'SHORT-FIELD LANDING',

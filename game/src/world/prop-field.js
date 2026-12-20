@@ -56,6 +56,7 @@ export function createPropField(kinds, random) {
         const d = chunkDistance(view, chunk.x0, chunk.z0, CHUNK_SIZE);
         const share = d < FULL_DETAIL ? 1 : Math.max(0.12, 1 - (d - FULL_DETAIL) / (REACH - FULL_DETAIL));
         for (const group of chunk.groups) {
+          if (d > (kinds[group.kind].reach || REACH)) continue;
           const count = group.thin ? Math.ceil(group.mesh.total * share) : group.mesh.total;
           items.push({ mesh: group.mesh, instanced: true, instanceCount: count });
         }

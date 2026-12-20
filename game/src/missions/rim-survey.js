@@ -14,6 +14,7 @@ const TIME_PAR = 150;
 export const rimSurvey = {
   id: 'rim-survey',
   name: 'RIM SURVEY',
+  region: 'canyon',
   place: 'VERMILION GORGE',
   atmosphere: 'golden',
   goal: 'RING COURSE',

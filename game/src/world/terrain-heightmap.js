@@ -7,6 +7,9 @@ import { fbm, ridged, valueNoise } from '../core/random.js';
 import { CANYON, canyonCenterX } from './canyon-path.js';
 import { AIRFIELDS, runwayLocal } from './airfields.js';
 import { CAMPS } from './camps.js';
+import { SEA_LEVEL, coastHeight } from './coast-shape.js';
+import { zoneLimits } from './terrain-zones.js';
+import { RIVER_LEVEL, grassHeight } from './grassland-shape.js';
 
 export const TERRAIN_SIZE = 10240;
 export const TERRAIN_CELLS = 512;
@@ -18,6 +21,8 @@ export const LOOKS = {
   mesa: { terraceStep: 62, terraceSharp: 0.72, waterLevel: CANYON.riverLevel, relief: 560, spires: true },
   fjord: { terraceStep: 0, terraceSharp: 0, waterLevel: 150, relief: 640, spires: false },
   cinder: { terraceStep: 40, terraceSharp: 0.35, waterLevel: 110, relief: 520, spires: true },
+  coast: { terraceStep: 0, terraceSharp: 0, waterLevel: SEA_LEVEL, relief: 0, spires: false, shape: coastHeight },
+  grass: { terraceStep: 0, terraceSharp: 0, waterLevel: RIVER_LEVEL, relief: 0, spires: false, shape: grassHeight },
 };
 
 function terrace(h, step, sharp) {
@@ -50,6 +55,7 @@ export function gorgeFloor(x, z, seed) {
 /** Raw height before airstrip pads, defined everywhere (also far outside the map). */
 export function rawHeight(x, z, seed, look) {
   const shape = LOOKS[look] || LOOKS.mesa;
+  if (shape.shape) return shape.shape(x, z, seed);
   const broad = fbm(x / 3100, z / 3100, seed, 4);
   const detail = ridged(x / 900, z / 900, seed + 101, 3);
   let h = 140 + broad * shape.relief + detail * 90 - 60;
@@ -138,5 +144,5 @@ export function createHeightmap(seed, look) {
     return Math.max(heightAt(x, z), shape.waterLevel);
   }
 
-  return { seed, look, heights, n, heightAt, surfaceAt, waterLevel: shape.waterLevel, shape, pads };
+  return { seed, look, heights, n, heightAt, surfaceAt, waterLevel: shape.waterLevel, shape, pads, zones: zoneLimits(look) };
 }

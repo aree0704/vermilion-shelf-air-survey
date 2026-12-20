@@ -14,6 +14,7 @@ import { createProgressStore } from './session/progress-store.js';
 import { createFeatStore } from './session/feat-store.js';
 import { FEATS } from './session/feats.js';
 import { buildWorld } from './world/world-builder.js';
+import { activateRegion, REGION_ORDER } from './world/regions.js';
 import { getAtmosphere } from './world/atmosphere.js';
 import { canyonCenterX, canyonDirection } from './world/canyon-path.js';
 import { createGL, resizeCanvas } from './render/gl-context.js';
@@ -47,8 +48,20 @@ const status = document.getElementById('status');
 const gl = createGL(sceneCanvas, !!shot);
 const renderer = createRenderer(gl);
 const hud = hudCanvas.getContext('2d');
-const world = buildWorld(gl, seed, { livery: params.get('livery') });
-const minimap = buildMinimapImage(world.heightmap);
+// One world per region, built the first time a mission there is flown and kept; switching makes
+// that region's strips the active ones.
+const worlds = new Map();
+function worldFor(regionId) {
+  const region = activateRegion(regionId);
+  if (!worlds.has(region.id)) {
+    const built = buildWorld(gl, seed, { livery: params.get('livery'), region: region.id });
+    built.minimap = buildMinimapImage(built.heightmap);
+    built.minimap.label = region.name;
+    worlds.set(region.id, built);
+  }
+  return worlds.get(region.id);
+}
+let world = shot ? null : worldFor('canyon');
 const progress = createProgressStore(!shot);
 const feats = createFeatStore(!shot);
 const input = createInput(window);
@@ -69,7 +82,7 @@ const game = {
   others: [],
   hideHud: false,
 };
-game.demo = createDemo();
+game.demo = world ? createDemo() : null;
 
 // ---- the title and board flyby: a demo plane cruising the gorge on autopilot ----
 
@@ -91,6 +104,7 @@ function stepDemo(plane, dt) {
 
 function startMission(index) {
   game.selected = index;
+  world = worldFor(MISSIONS[index].region);
   game.session = createFlightSession(MISSIONS[index], world, AIRFRAMES[game.airframe]);
   game.screen = 'flight';
   game.paused = false;
@@ -151,6 +165,11 @@ function stepGame(dt) {
   game.time += dt;
   const controls = input.update(dt);
   if (game.screen === 'title' || game.screen === 'board') {
+    // The title and board fly the demo plane down the gorge.
+    if (world.region.id !== 'canyon') {
+      world = worldFor('canyon');
+      game.demo = null;
+    }
     if (!game.demo) game.demo = createDemo();
     stepDemo(game.demo, dt);
     return;
@@ -228,7 +247,7 @@ function render(frameSeconds) {
       missionNumber: missionIndex(mission.id) + 1,
       missionCount: MISSIONS.length,
       atmosphereLabel: atmosphere.label,
-      minimap,
+      minimap: world.minimap,
       eye: camera.eye,
       cockpit,
       project: (point) => {
@@ -260,6 +279,7 @@ window.__probe = () => {
     paused: game.paused,
     cockpit: game.cockpit,
     mission: s ? s.mission.id : null,
+    region: world ? world.region.id : null,
     airframe: s ? s.airframe.id : AIRFRAMES[game.airframe].id,
     elapsed: s ? Math.round(s.elapsed * 10) / 10 : 0,
     alt: p ? Math.round(p.position[1]) : null,
@@ -281,10 +301,12 @@ window.__probe = () => {
 
 // ---- run ----
 
-document.title = `${GAME_TITLE.replace('VERMILION SHELF AIR SURVEY', 'Vermilion Shelf Air Survey')}: terraced desert canyons, ${MISSIONS.length} missions, ${AIRFRAMES.length} airframes, ${FEATS.length} feats, fuel and damage, scored landings, chase and cockpit views`;
+document.title = `${GAME_TITLE.replace('VERMILION SHELF AIR SURVEY', 'Vermilion Shelf Air Survey')}: ${REGION_ORDER.length} regions (desert canyon, sea coast, grassland), ${MISSIONS.length} missions, ${AIRFRAMES.length} airframes, ${FEATS.length} feats, fuel and damage, scored landings, chase and cockpit views`;
 
 if (shot) {
-  const staged = stageShot(shot, world);
+  const staged = stageShot(shot, worldFor);
+  world = worldFor(staged.session.mission.region);
+  game.demo = createDemo();
   progress.preset(staged.records);
   game.session = staged.session;
   game.selected = missionIndex(staged.session.mission.id);

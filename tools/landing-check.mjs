@@ -1,22 +1,29 @@
-// Headless landing test: the autopilot flies a 3 km final into each strip on seed 7 and the
-// ground-contact rules judge the touchdown. Prints the touchdown, the landing score and the stop.
+// Headless landing test: the autopilot flies a 3 km final into each strip of every region on
+// seed 7 and the ground-contact rules judge the touchdown. Prints the touchdown, the landing score and the stop.
 import { createAircraft } from '../game/src/flight/aircraft-state.js';
 import { stepFlight } from '../game/src/flight/flight-model.js';
 import { resolveGround } from '../game/src/flight/ground-contact.js';
 import { approachControls, finalApproachPoint } from '../game/src/flight/autopilot.js';
 import { scoreLanding } from '../game/src/flight/landing-score.js';
-import { createHeightmap } from '../game/src/world/terrain-heightmap.js';
+import { regionHeightmap, REGION_ORDER } from '../game/src/world/regions.js';
 import { AIRFIELDS } from '../game/src/world/airfields.js';
+
+const seed = Number(process.argv[2] || 7);
+let heightmap = null;
+/** Activate a region (its strips become AIRFIELDS) and return a copy of its strip list. */
+function regionFields(region) {
+  heightmap = regionHeightmap(seed, region);
+  return AIRFIELDS.slice();
+}
 import { STEP, UNITS } from '../game/src/core/config.js';
 import { AIRFRAMES, airframeFigures } from '../game/src/flight/airframe-catalog.js';
 
 for (const airframe of AIRFRAMES) console.log(airframe.name, JSON.stringify(airframeFigures(airframe)));
 
-const heightmap = createHeightmap(Number(process.argv[2] || 7), 'mesa');
 const world = { atmosphere: { wind: [2, 0, 1], turbulence: 0.15 } };
 let bad = 0;
-for (const airframe of AIRFRAMES) for (const field of AIRFIELDS) {
-  if (field === AIRFIELDS[0]) console.log(`== ${airframe.name} (${airframe.role})`);
+for (const region of REGION_ORDER) for (const airframe of AIRFRAMES) for (const field of regionFields(region)) {
+  if (field === AIRFIELDS[0]) console.log(`== ${region}: ${airframe.name} (${airframe.role})`);
   const p = finalApproachPoint(field, 3000);
   const plane = createAircraft({ x: p.x, y: p.y + 40, z: p.z, heading: field.heading, speed: airframe.approachSpeed + 10, gearDown: false, throttle: 0.5 }, airframe);
   let events = [];

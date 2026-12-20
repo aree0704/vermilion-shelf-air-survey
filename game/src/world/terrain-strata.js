@@ -3,7 +3,9 @@
 // scrub on the valley floor, horizontal red and cream strata on the cliffs, and a pale dry rim on
 // the terrace tops. Inside a zone facets vary in lightness and a little in hue; zone edges blend.
 import { valueNoise } from '../core/random.js';
-import { zoneOf, ZONE_LIMITS } from './terrain-zones.js';
+import { zoneOf, zoneLimits, ZONE_LIMITS } from './terrain-zones.js';
+import { coastFlatColor } from './coast-colors.js';
+import { fieldFlatColor } from './field-colors.js';
 
 function rgb(hex) {
   return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
@@ -46,6 +48,23 @@ const PALETTES = {
   },
 };
 
+// The coast and the plains: their cliffs (sea cliffs, river banks) keep the strata, their flat
+// ground is painted by the region's own colour file.
+PALETTES.coast = {
+  strata: [0x9c968a, 0xd8ccb0, 0x86807a, 0xb8a888, 0xe6dcc4, 0x7a746e].map(rgb),
+  wet: rgb(0xc8b48a),
+  bandHeight: 7,
+  zones: zoneLimits('coast'),
+  paint: coastFlatColor,
+};
+PALETTES.grass = {
+  strata: [0x7a6a4a, 0x8a7a52, 0x6a5a40, 0x968a60].map(rgb),
+  wet: rgb(0x6e6448),
+  bandHeight: 4,
+  zones: zoneLimits('grass'),
+  paint: fieldFlatColor,
+};
+
 export function getStrataPalette(look) {
   return PALETTES[look] || PALETTES.mesa;
 }
@@ -66,13 +85,14 @@ export function groundColor(palette, x, h, z, ny, water, seed) {
  */
 export function groundShade(palette, x, h, z, ny, water, seed) {
   const grain = 0.9 + valueNoise(x / 23, z / 23, seed + 11) * 0.18;
-  const zone = zoneOf(h, ny, water);
+  const limits = palette.zones || ZONE_LIMITS;
+  const zone = zoneOf(h, ny, water, limits);
   if (zone === 'wet') return [...scaleColor(palette.wet, grain), 0];
   if (zone === 'cliff') return [...strataColor(palette, x, h, z, ny, grain, seed), 1];
-  const flat = flatColor(palette, zone, x, h, z, water, grain, seed);
+  const flat = palette.paint ? scaleColor(palette.paint(zone, x, h - water, z, seed), grain) : flatColor(palette, zone, x, h, z, water, grain, seed);
   // Gentle slopes between flat ground and the cliffs fade into the rock bands.
-  if (ny < ZONE_LIMITS.flatSlope) {
-    const t = (ny - ZONE_LIMITS.cliffSlope) / (ZONE_LIMITS.flatSlope - ZONE_LIMITS.cliffSlope);
+  if (ny < limits.flatSlope) {
+    const t = (ny - limits.cliffSlope) / (limits.flatSlope - limits.cliffSlope);
     return [...flat, 1 - t];
   }
   return [...flat, 0];

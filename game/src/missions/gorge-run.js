@@ -14,6 +14,7 @@ const TIME_ABOVE_LIMIT = 6;
 export const gorgeRun = {
   id: 'gorge-run',
   name: 'GORGE RUN',
+  region: 'canyon',
   place: 'LOWER VERMILION GORGE',
   atmosphere: 'dusk',
   goal: 'LOW-LEVEL RUN',

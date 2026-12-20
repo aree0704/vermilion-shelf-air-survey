@@ -7,6 +7,7 @@ import { AIRFIELDS } from './airfields.js';
 const SURFACE = {
   asphalt: [0.23, 0.23, 0.25],
   gravel: [0.55, 0.47, 0.38],
+  grass: [0.36, 0.56, 0.26],
   salt: [0.86, 0.83, 0.77],
 };
 const PAINT = [0.96, 0.95, 0.9];

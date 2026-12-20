@@ -21,8 +21,17 @@ export function buildMinimapImage(heightmap) {
       const h = heightmap.heightAt(x, z);
       const shade = Math.max(0.55, Math.min(1.3, 1 + (heightmap.heightAt(x - step, z - step) - h) * 0.012));
       let r, g, b;
-      if (h <= heightmap.waterLevel + 1) [r, g, b] = [70, 150, 150];
-      else {
+      const above = h - heightmap.waterLevel;
+      if (above <= 1) [r, g, b] = heightmap.look === 'coast' ? [50, 120, 170] : [70, 150, 150];
+      else if (heightmap.look === 'coast') {
+        // Beach, then green hills turning to heath with height.
+        const t = Math.min(1, above / 160);
+        [r, g, b] = above < 4 ? [230, 214, 170] : [90 + t * 50, 150 - t * 20, 70 + t * 10];
+      } else if (heightmap.look === 'grass') {
+        // Farmland: a patchwork of green and gold.
+        const gold = ((Math.floor(x / 300) * 7 + Math.floor(z / 200) * 3) & 3) === 0;
+        [r, g, b] = gold ? [200, 176, 90] : [110 + above * 0.2, 160, 80];
+      } else {
         const t = Math.min(1, (h - 40) / 600);
         r = 150 + t * 80; g = 80 + t * 90; b = 50 + t * 70;
       }
@@ -96,6 +105,6 @@ export function drawMinimap(ctx, image, plane, hud, rings, x, y, size) {
   ctx.fill();
   ctx.stroke();
   ctx.restore();
-  text(ctx, 'VERMILION SHELF', x, y + size + 20, 14, COLORS.dim);
+  text(ctx, image.label || 'VERMILION GORGE', x, y + size + 20, 14, COLORS.dim);
   text(ctx, 'N↑', x + size, y + size + 20, 14, COLORS.accent, 'right');
 }

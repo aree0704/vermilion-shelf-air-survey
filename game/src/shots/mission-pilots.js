@@ -1,6 +1,7 @@
-// Scripted pilots for the second roster, flying the real flight model through the same stick,
-// throttle and SPACE a player uses. The screenshot scenes stage frames with them and the headless
-// mission check proves each mission can be completed: circuit, glide, fire, mail, formation.
+// Scripted pilots, flying the real flight model through the same stick, throttle and SPACE a
+// player uses. The screenshot scenes stage frames with them and the headless mission check proves
+// each mission can be completed: circuit, glide, fire, mail, formation, sea rescue, crop dusting
+// and the turbine slalom.
 import { cruiseControls, approachControls } from '../flight/autopilot.js';
 import { canyonCenterX } from '../world/canyon-path.js';
 import { sessionAction } from '../session/flight-session.js';
@@ -69,12 +70,15 @@ export function crosswindPilot(session) {
   return circuitPilot(session, state.field);
 }
 
-/** `want` raised to keep `clearance` metres over the ground 150, 300 and 500 m ahead. */
-function clearAltitude(session, want, clearance) {
+/** `want` raised to keep `clearance` metres over the ground 150, 300 and 500 m ahead (or up to `reach`). */
+function clearAltitude(session, want, clearance, reach = 500) {
   const plane = session.plane;
   const heightmap = session.world.heightmap;
   let highest = heightmap.surfaceAt(plane.position[0], plane.position[2]);
-  for (const d of [150, 300, 500]) highest = Math.max(highest, heightmap.surfaceAt(plane.position[0] + plane.forward[0] * d, plane.position[2] + plane.forward[2] * d));
+  for (const d of [80, 150, 300, 500]) {
+    if (d > reach) break;
+    highest = Math.max(highest, heightmap.surfaceAt(plane.position[0] + plane.forward[0] * d, plane.position[2] + plane.forward[2] * d));
+  }
   return Math.max(want, highest + clearance);
 }
 
@@ -160,14 +164,104 @@ export function mailPilot(session) {
   const lined = Math.cos(bearing - track) > 0.94;
   if (!m.outbound && d < 450 && !lined) {
     const ux = (plane.position[0] - next.x) / Math.max(d, 1), uz = (plane.position[2] - next.z) / Math.max(d, 1);
-    m.outbound = [next.x + ux * 1000, next.z + uz * 1000];
+    m.outbound = [next.x + ux * 1400, next.z + uz * 1400];
   }
   if (m.outbound) {
     if (Math.hypot(m.outbound[0] - plane.position[0], m.outbound[1] - plane.position[2]) < 200) m.outbound = null;
     else return cruiseControls(plane, { x: m.outbound[0], z: m.outbound[1], altitude: clearAltitude(session, next.y + 80, 70), speed: 42, maxBank: 0.6 });
   }
-  const want = d < 700 && lined ? clearAltitude(session, next.y + 32, 28) : clearAltitude(session, next.y + 80, 70);
-  return cruiseControls(plane, { x: next.x, z: next.z, altitude: want, speed: 38, maxBank: 0.6 });
+  // On the run-in only the ground up to just past the marker matters (not the hills beyond it).
+  const want = d < 1100 && lined ? clearAltitude(session, next.y + 30, 26, d + 120) : clearAltitude(session, next.y + 80, 70);
+  return cruiseControls(plane, { x: next.x, z: next.z, altitude: want, speed: 36, maxBank: 0.6, maxSink: 6 });
+}
+
+/**
+ * A straight run-in over (tx, tz): close in but not lined up, fly an outbound leg 1 km away and
+ * turn back (circling a point never lines up). `low` is the height over the target on the run,
+ * `high` the height elsewhere.
+ */
+function runIn(session, key, tx, tz, low, high, speed) {
+  const plane = session.plane;
+  const ground = session.world.heightmap.surfaceAt(tx, tz);
+  const d = Math.hypot(tx - plane.position[0], tz - plane.position[2]);
+  const s = session[key] || (session[key] = { outbound: null });
+  const bearing = Math.atan2(tx - plane.position[0], -(tz - plane.position[2]));
+  const track = Math.atan2(plane.velocity[0], -plane.velocity[2]);
+  const lined = Math.cos(bearing - track) > 0.95;
+  if (!s.outbound && d < 450 && !lined) s.outbound = [tx + ((plane.position[0] - tx) / Math.max(d, 1)) * 1100, tz + ((plane.position[2] - tz) / Math.max(d, 1)) * 1100];
+  if (s.outbound) {
+    if (Math.hypot(s.outbound[0] - plane.position[0], s.outbound[1] - plane.position[2]) < 200) s.outbound = null;
+    else return cruiseControls(plane, { x: s.outbound[0], z: s.outbound[1], altitude: clearAltitude(session, ground + high, 50), speed, maxBank: 0.6 });
+  }
+  const want = d < 800 && lined ? clearAltitude(session, ground + low, Math.min(low, 25)) : clearAltitude(session, ground + high, 50);
+  return cruiseControls(plane, { x: tx, z: tz, altitude: want, speed, maxBank: 0.6 });
+}
+
+/** Sea rescue: a low slow pass over the dinghy, then raft drops on the aim cue. */
+export function rescuePilot(session) {
+  const plane = session.plane;
+  const state = session.state;
+  const boat = state.boat;
+  if (!state.sighted) return runIn(session, 'rescuer', boat.x, boat.z, 42, 90, 34);
+  const falling = state.rafts.some((raft) => !raft.landed);
+  if (!falling && plane.cargo > 0 && state.impact && groundDistance(state.impact, boat.x, boat.z) < 9 && plane.heightAboveGround < 28) sessionAction(session, 'drop');
+  return runIn(session, 'rescuer', boat.x, boat.z, 20, 80, 34);
+}
+
+/**
+ * Crop dusting: each row in turn, alternate directions. Out to an entry point 700 m before the
+ * row, then follow the row line (aiming 250 m ahead of the aircraft's spot on it), down to 8 m
+ * over the crop once lined up, spray on over the row and off past its end.
+ */
+export function dusterPilot(session) {
+  const plane = session.plane;
+  const state = session.state;
+  const heightmap = session.world.heightmap;
+  const s = session.duster || (session.duster = { row: -1, phase: 'entry' });
+  const index = state.rows.findIndex((row) => !row.done);
+  if (index < 0) return cruiseControls(plane, { x: plane.position[0] + plane.forward[0] * 500, z: plane.position[2] + plane.forward[2] * 500, altitude: plane.position[1] + 40, speed: 42 });
+  if (index !== s.row) {
+    s.row = index;
+    s.phase = 'entry';
+    s.dir = index % 2 === 0 ? 1 : -1;
+  }
+  const row = state.rows[index];
+  const start = s.dir > 0 ? row.x0 : row.x1, end = s.dir > 0 ? row.x1 : row.x0;
+  const groundAhead = (d) => heightmap.heightAt(plane.position[0] + s.dir * d, row.z);
+  if (s.phase === 'entry') {
+    const ex = start - s.dir * DUST_ENTRY;
+    if (Math.hypot(ex - plane.position[0], row.z - plane.position[2]) < 200) s.phase = 'run';
+    else return cruiseControls(plane, { x: ex, z: row.z, altitude: clearAltitude(session, heightmap.heightAt(ex, row.z) + 70, 50), speed: 42, maxBank: 0.6 });
+  }
+  const along = (plane.position[0] - start) * s.dir;
+  if (along > DUST_PAST) {
+    // Past the far end with the row not done: go round for it again.
+    s.phase = 'entry';
+    s.dir = -s.dir;
+  }
+  const lined = Math.abs(plane.position[2] - row.z) < 28 && Math.sign(plane.velocity[0]) === s.dir && Math.abs(plane.velocity[2]) < Math.abs(plane.velocity[0]) * 0.35;
+  const low = lined && along > -650;
+  const ground = Math.max(groundAhead(0), groundAhead(80), groundAhead(160), groundAhead(300));
+  const onRow = lined && along >= 0 && along <= (end - start) * s.dir;
+  if (onRow !== state.spraying && (onRow ? plane.heightAboveGround < 17 : true)) sessionAction(session, 'drop');
+  // Follow the row line: aim at a point on it 160 m ahead of the aircraft's own spot.
+  return cruiseControls(plane, { x: plane.position[0] + s.dir * 160, z: row.z, altitude: ground + (low ? 7 : 55), speed: low ? 36 : 40, maxBank: 0.6, maxSink: 7 });
+}
+const DUST_PAST = 300;
+const DUST_ENTRY = 1100;
+
+/** Turbine slalom: each gate in turn, at gate height. */
+export function slalomPilot(session) {
+  const state = session.state;
+  const ring = state.rings[state.next];
+  if (!ring) return cruiseControls(session.plane, { x: session.plane.position[0] + session.plane.forward[0] * 500, z: session.plane.position[2] + session.plane.forward[2] * 500, altitude: session.plane.position[1], speed: 44 });
+  // First a point 60 m short of the gate on its line (so the row is crossed midway between the
+  // towers), then straight on through the gate to a point 100 m past it.
+  const fx = Math.sin(ring.heading), fz = -Math.cos(ring.heading);
+  const plane = session.plane;
+  const toGate = (ring.x - plane.position[0]) * fx + (ring.z - plane.position[2]) * fz;
+  const lead = toGate > 130 ? -40 : 120;
+  return cruiseControls(plane, { x: ring.x + fx * lead, z: ring.z + fz * lead, altitude: ring.y, speed: 42, maxBank: 0.75 });
 }
 
 /** Formation: hold a point 65 m behind and 25 m right of the lead, matching its speed. */

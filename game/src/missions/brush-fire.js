@@ -26,6 +26,7 @@ function firePoints(distance) {
 export const brushFire = {
   id: 'brush-fire',
   name: 'BRUSH FIRE',
+  region: 'canyon',
   place: 'NORTH GORGE TERRACES',
   atmosphere: 'golden',
   goal: 'WATER BOMBING',

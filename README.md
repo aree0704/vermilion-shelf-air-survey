@@ -1,17 +1,24 @@
-# Vermilion Shelf Air Survey: terraced desert canyons, 12 missions, 3 airframes, 20 feats, fuel and damage, scored landings, chase and cockpit views
+# Vermilion Shelf Air Survey: 3 regions (desert canyon, sea coast, grassland), 13 missions, 3 airframes, 21 feats, fuel and damage, scored landings, chase and cockpit views
 
 [![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/aree0704/vermilion-shelf-air-survey/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/aree0704/vermilion-shelf-air-survey/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
-You fly for the Shelf Survey Co. over the Vermilion Shelf. It's a procedural desert of stepped red
-mesas and buttes cut by a winding river gorge. Twelve missions run from dawn to moonlit night and
-through a dust storm and a gusty crosswind. They cover gate courses, supply drops, a low-level run,
-a fuel-limited ferry, a short-field medevac, a beacon survey, a night landing, an engine-out glide,
-circuit work, water bombing, mail drops and formation flying. You pick one of three airframes for
-each sortie, and twenty named feats track what you have pulled off.
+You fly for the Shelf Survey Co. across three procedural regions, each with its own terrain,
+colours, props and sky. Thirteen missions are spread over them, from dawn to moonlit night and
+through a sea squall and a gusty sea breeze. You pick one of three airframes for each sortie, and
+twenty-one named feats track what you have pulled off.
 
-The world is painted in zones. The river is teal, with wave streaks and a foam line, and sand bars
+- **Vermilion Gorge** (desert canyon, 4 missions): stepped red mesas and buttes cut by a winding
+  river gorge, with camps on the terraces.
+- **Saltwind Coast** (sea coast, 5 missions): open sea with wave streaks, whitecaps and a surf line,
+  a sandy beach and dunes, a green headland with a lighthouse, a harbour town with a pier, a
+  breakwater, fishing boats and sailboats, and two airstrips by the shore.
+- **Goldmeadow Plains** (grassland, 4 missions): rolling green and gold plains in a grid of crop
+  fields with hedgerows, farmhouses, barns, silos and hay bales, oak copses, a slow river lined
+  with poplars, a wind farm on the western ridge, and two grass strips.
+
+In the canyon the world is painted in zones. The river is teal, with wave streaks and a foam line, and sand bars
 sit in its bends. A green strip of cottonwoods runs along the banks, with sage scrub on the valley
 floor. The cliffs carry level red and cream strata, and the terrace tops are pale and dry, dotted
 with sagebrush, junipers and cacti. Boulders lie at the cliff feet, and huts, fences, trucks and
@@ -42,7 +49,7 @@ after checking that the screenshot set matches `shots.json`.
 | F / V | flaps down / up (0, 1, 2) |
 | G | gear up / down |
 | B (hold) | wheel brakes |
-| Space | release a crate, water load or mail bag |
+| Space | drop a water load, life raft or mail bag; spray on / off when crop dusting |
 | Mission board: W / S, A / D | choose the mission, choose the airframe |
 | C | chase view / cockpit view |
 | P or Esc | pause (R restarts, Esc goes to the board) |
@@ -51,18 +58,27 @@ after checking that the screenshot set matches `shots.json`.
 
 ## Missions
 
+Vermilion Gorge (desert canyon):
+
 1. **Rim Survey** (ring course, golden hour): eight gates down the gorge, some between the walls and some at rim height.
-2. **Supply Drop** (cargo drop, afternoon): three crates for Butte Camp. Release below 90 kt and above 130 ft, and lead the wind.
-3. **Gorge Run** (low-level run, dusk): six gates southbound below the rim line, with a worn engine and half tanks.
-4. **Long Ferry** (ferry and landing): take off from Vermilion Field on 52 L, fly 7 km to Saltpan Strip and land there. The landing is scored.
-5. **Kettle Medevac** (short-field landing, dusk): a 560 m gravel strip on a mesa top, with a 45 % damaged engine and a crosswind.
-6. **Dust Survey** (beacon survey, dust storm): overfly five beacons low, in any order, through heavy gusts and short visibility.
-7. **Night Mail** (night landing): join a right-hand downwind in the dark and land on Vermilion between its edge lights.
-8. **Dead Stick** (engine-out glide): the engine is dead 2,100 ft above the field. Hold best glide and make any strip.
-9. **Crosswind Circuit** (pattern work, gusty morning): fly the crosswind, downwind and base gates at their heights, then land in a 17 kt crosswind.
-10. **Brush Fire** (water bombing, golden hour): scoop water from the river and put out three fires on the north gorge terraces.
-11. **Canyon Mail** (mail drops, dawn): throw mail bags onto four camps on the rim terraces, low and slow.
-12. **Lead and Wing** (formation): hold the wing slot behind a Condor lead around a four-leg route for 150 s.
+2. **Gorge Run** (low-level run, dusk): six gates southbound below the rim line, with a worn engine and half tanks.
+3. **Kettle Medevac** (short-field landing, dusk): a 560 m gravel strip on a mesa top, with a 45 % damaged engine and a crosswind.
+4. **Brush Fire** (water bombing, golden hour): scoop water from the river and put out three fires on the north gorge terraces.
+
+Saltwind Coast (sea coast):
+
+5. **Night Mail** (night landing): join a right-hand downwind over the dark sea and land on Port Aven between its edge lights.
+6. **Crosswind Circuit** (pattern work, sea breeze): fly the crosswind, downwind and base gates at their heights, then land at Port Aven in a 17 kt crosswind off the sea.
+7. **Sea Rescue** (search and raft drop, squall): find a drifting dinghy by its dye patch, confirm the survivors with a low slow pass, then drop two life rafts close upwind of it.
+8. **Lighthouse Mail** (low mail drops, dawn): throw mail bags onto the dune cottages, the harbour quay, a headland farm and the lighthouse, low and slow.
+9. **Lead and Wing** (formation, sea breeze): hold the wing slot behind a Condor lead around a four-leg route over the harbour and headland for 150 s.
+
+Goldmeadow Plains (grassland):
+
+10. **Crop Dusting** (low spray rows, summer noon): spray six marked field rows with SPACE, below 60 ft and inside the lane, before the hopper runs dry.
+11. **Turbine Slalom** (low slalom, harvest evening): weave through nine gates on alternate sides of the wind-farm towers, below the rotor tips, without touching a blade.
+12. **Dead Stick** (engine-out glide): the engine is dead 2,100 ft above the plains. Hold best glide and make Meadowbrook or any strip.
+13. **Long Ferry** (ferry and landing): take off from Meadowbrook on short fuel, fly across the plains to Harrow Farm Strip and land there. The landing is scored.
 
 ## Airframes
 
@@ -74,10 +90,10 @@ after checking that the screenshot set matches `shots.json`.
 
 ## Feats
 
-Twenty named feats, shown on the board and the debrief with progress bars. Examples: three greased
-landings, a landing on the centre line, a clean gorge run, a bullseye drop, a dead-stick
-landing, all three fires out, all mail delivered, 150 s on the wing, and type-rated on all three
-airframes.
+Twenty-one named feats, shown on the board and the debrief with progress bars. Examples: three
+greased landings, a landing on the centre line, a clean gorge run, a bullseye raft drop, a
+dead-stick landing, all three fires out, every lighthouse mail stop, all six rows dusted, a clean
+turbine slalom, 150 s on the wing, and type-rated on all three airframes.
 
 ## What the flying asks of you
 
@@ -94,7 +110,7 @@ airframes.
 - **Landings.** These are judged at touchdown on sink rate, bank, pitch, surface and gear. A good
   one is graded on touchdown rate, centre line, touchdown zone and wings level, and a PAPI and the
   glideslope callouts guide the approach. A bad one is a crash with its cause in plain words
-  (gear collapsed at 900 fpm, wingtip strike, belly landing, ditched in the river, flew into terrain)
+  (gear collapsed at 900 fpm, wingtip strike, belly landing, ditched in the river or the sea, flew into terrain, hit a turbine blade)
   and advice for next time.
 
 ## Source layout
@@ -125,7 +141,9 @@ standard library only.
 - `flight-check.mjs` (stability, stall, dive recovery)
 - `landing-check.mjs` (autopilot landings on every strip)
 - `session-check.mjs` (a full ferry sortie and every mission in every airframe)
-- `mission-check.mjs` (scripted pilots fly the six newer missions to the end in all three airframes)
+- `mission-check.mjs` (scripted pilots fly the coast, grassland and water-bombing missions to the end in all three airframes)
+- `field-probe.mjs` (finds level farm fields for the crop-dusting rows)
+- `play-perf.json` (a scripted flight whose probe reports frame times, draw calls and instances)
 - `terrain-probe.mjs` (height profiles used to place strips, fires and camps)
 - `all-checks.mjs` (runs the landing, session and mission checks in one go)
 - `play-crash.json` and `play-airframes.json` (scripted browser play-tests: take off, climb and crash, and switching airframes on the board)

@@ -1,4 +1,4 @@
-// The feats: twenty named achievements earned across sorties, from a first greased landing to
+// The feats: twenty-one named achievements earned across sorties, from a first greased landing to
 // completing every mission in the roster. Each feat reads the finished sortie (its outcome, the
 // mission's state, the aircraft and the touchdown) and the pilot's running tallies.
 import { MISSIONS } from '../missions/mission-catalog.js';
@@ -15,16 +15,17 @@ export const FEATS = [
   { id: 'top-marks', name: 'TOP MARKS', text: 'Score an A landing', test: (f) => f.landing && f.landing.grade === 'A' },
   { id: 'ring-master', name: 'RING MASTER', text: 'All 8 gates of the Rim Survey', test: (f) => done(f, 'rim-survey') && f.state.rings.every((r) => r.result === 'pass') },
   { id: 'gorge-rat', name: 'GORGE RAT', text: 'Gorge Run without crossing the rim line', test: (f) => done(f, 'gorge-run') && f.state.aboveTime === 0 },
-  { id: 'bullseye', name: 'BULLSEYE', text: 'A crate in the inner ring', test: (f) => f.mission === 'supply-drop' && f.state.scored.some((s) => s.points >= 100) },
-  { id: 'full-delivery', name: 'FULL DELIVERY', text: 'All three crates on target', test: (f) => done(f, 'supply-drop') && f.state.scored.every((s) => s.points > 0) },
-  { id: 'fuel-miser', name: 'FUEL MISER', text: 'Ferry to Saltpan with a quarter tank left', test: (f) => done(f, 'long-ferry') && f.fuelFraction >= 0.14 },
+  { id: 'bullseye', name: 'BULLSEYE', text: 'A raft on the dinghy, inner ring', test: (f) => f.mission === 'sea-rescue' && f.state.scored.some((s) => s.points >= 100) },
+  { id: 'full-delivery', name: 'LIFELINE', text: 'Sea rescue with the first raft', test: (f) => done(f, 'sea-rescue') && f.state.dropped === 1 },
+  { id: 'fuel-miser', name: 'FUEL MISER', text: 'Ferry to Harrow with a quarter tank left', test: (f) => done(f, 'long-ferry') && f.fuelFraction >= 0.14 },
   { id: 'mercy-flight', name: 'MERCY FLIGHT', text: 'Complete the Kettle Medevac', test: (f) => done(f, 'kettle-medevac') },
-  { id: 'storm-chaser', name: 'STORM CHASER', text: 'Fix all five beacons in the dust', test: (f) => done(f, 'dust-survey') },
+  { id: 'storm-chaser', name: 'CROP DUSTER', text: 'Dust all six rows', test: (f) => done(f, 'crop-dusting') && f.state.done >= 6 },
+  { id: 'windmill', name: 'WINDMILL WEAVER', text: 'All 9 turbine gates', test: (f) => done(f, 'turbine-slalom') && f.state.rings.every((r) => r.result === 'pass') },
   { id: 'night-owl', name: 'NIGHT OWL', text: 'Land the night mail', test: (f) => done(f, 'night-mail') },
   { id: 'dead-stick-hero', name: 'DEAD-STICK HERO', text: 'Land with the engine dead', test: (f) => done(f, 'dead-stick') },
   { id: 'pattern-perfect', name: 'PATTERN PERFECT', text: 'All 4 circuit gates and a landing', test: (f) => done(f, 'crosswind-circuit') && f.state.rings.every((r) => r.result === 'pass') },
   { id: 'fire-boss', name: 'FIRE BOSS', text: 'Put out all three brush fires', test: (f) => done(f, 'brush-fire') },
-  { id: 'postmaster', name: 'POSTMASTER', text: 'All four mail bags on their markers', test: (f) => done(f, 'canyon-mail') && f.state.markers.every((m) => m.delivered) },
+  { id: 'postmaster', name: 'POSTMASTER', text: 'All four coast mail bags on their crosses', test: (f) => done(f, 'lighthouse-mail') && f.state.markers.every((m) => m.delivered) },
   { id: 'tight-wing', name: 'TIGHT WING', text: 'Hold the slot 150 s on the lead', test: (f) => done(f, 'lead-and-wing') },
   { id: 'type-rated', name: 'TYPE RATED', text: `Complete a mission in all ${AIRFRAMES.length} airframes`, goal: AIRFRAMES.length, tally: 'types' },
   { id: 'survey-chief', name: 'SURVEY CHIEF', text: `Complete all ${MISSIONS.length} missions`, goal: MISSIONS.length, tally: 'missions' },

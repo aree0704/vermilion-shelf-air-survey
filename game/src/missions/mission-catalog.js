@@ -7,22 +7,25 @@
 //   draws(state, assets, time) -> extra scene draws (rings, drop zone, crates)
 //   score(state, plane, elapsed) -> { points, lines }
 //   drop(state, ctx)    optional, on SPACE
+// Each mission also names its `region` (canyon, coast or grassland); the board groups them so.
 import { rimSurvey } from './rim-survey.js';
-import { supplyDrop } from './supply-drop.js';
 import { gorgeRun } from './gorge-run.js';
-import { longFerry } from './long-ferry.js';
 import { kettleMedevac } from './kettle-medevac.js';
-import { dustSurvey } from './dust-survey.js';
-import { nightMail } from './night-mail.js';
-import { deadStick } from './dead-stick.js';
-import { crosswindCircuit } from './crosswind-circuit.js';
 import { brushFire } from './brush-fire.js';
-import { canyonMail } from './canyon-mail.js';
+import { nightMail } from './night-mail.js';
+import { crosswindCircuit } from './crosswind-circuit.js';
+import { seaRescue } from './sea-rescue.js';
+import { lighthouseMail } from './lighthouse-mail.js';
 import { formationFlight } from './formation-flight.js';
+import { cropDusting } from './crop-dusting.js';
+import { turbineSlalom } from './turbine-slalom.js';
+import { deadStick } from './dead-stick.js';
+import { longFerry } from './long-ferry.js';
 
 export const MISSIONS = [
-  rimSurvey, supplyDrop, gorgeRun, longFerry, kettleMedevac, dustSurvey,
-  nightMail, deadStick, crosswindCircuit, brushFire, canyonMail, formationFlight,
+  rimSurvey, gorgeRun, kettleMedevac, brushFire,
+  nightMail, crosswindCircuit, seaRescue, lighthouseMail, formationFlight,
+  cropDusting, turbineSlalom, deadStick, longFerry,
 ];
 
 export function missionById(id) {

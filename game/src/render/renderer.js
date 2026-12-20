@@ -68,6 +68,7 @@ export function createRenderer(gl) {
     gl.uniform1f(program.u('uEmissive'), item.emissive || 0);
     gl.uniform1f(program.u('uSpecular'), item.specular || 0);
     gl.uniform1f(program.u('uWater'), item.water ? 1 : 0);
+    gl.uniform1f(program.u('uWaves'), item.waves || 0);
     gl.uniform1f(program.u('uAlpha'), item.alpha === undefined ? 1 : item.alpha);
     gl.bindVertexArray(item.mesh.vao);
     if (item.instanced) {

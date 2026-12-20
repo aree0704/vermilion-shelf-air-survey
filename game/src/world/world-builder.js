@@ -1,10 +1,15 @@
-// Builds the whole shelf for a seed once: heightmap, terrain and skirt, river, strips with their
-// lights and buildings, spires and scrub, plus the shared meshes missions draw (rings, crates,
+// Builds one region for a seed: heightmap, terrain and skirt, river or sea, strips with their
+// lights and buildings, the region's props (spires and scrub in the canyon, the harbour town on the
+// coast, farms and turbines on the plains), plus the shared meshes missions draw (rings, crates,
 // canopies, drop zones).
-import { createHeightmap } from './terrain-heightmap.js';
+import { activateRegion, regionHeightmap } from './regions.js';
 import { buildTerrainMesh, buildSkirtMesh } from './terrain-mesh.js';
 import { buildWaterMesh, waterColor } from './water.js';
+import { buildSeaMesh } from './sea-water.js';
+import { riverX, riverDirection } from './grassland-shape.js';
 import { buildGroundProps } from './ground-props.js';
+import { buildCoastProps } from './coast-props.js';
+import { buildGrasslandProps } from './grassland-props.js';
 import { buildRunwayMeshes } from './runway-mesh.js';
 import { buildPapiMesh } from './papi-lights.js';
 import { buildAirfieldBuildingMesh, buildWindsockMesh } from './airfield-buildings.js';
@@ -16,23 +21,39 @@ import { getCamp } from './camps.js';
 import { buildBeaconMesh } from './survey-beacon.js';
 import { buildFireMeshes } from './brush-fire.js';
 import { buildMailBagMesh, buildMailMarkerMesh } from './mail-marker.js';
+import { buildDinghyMesh, buildDyeMesh, buildRaftMesh } from './rescue-boat.js';
+import { buildRowFlagMesh, buildRowStripeMesh, buildSprayMesh } from './dusting-markers.js';
 import { buildAircraftMeshes } from '../aircraft/aircraft-mesh.js';
 import { buildShadowMesh } from '../aircraft/aircraft-shadow.js';
 import { AIRFRAMES } from '../flight/airframe-catalog.js';
 
-/** `options.livery` paints every airframe one scheme (the flat shape check). */
+const PROP_BUILDERS = { canyon: buildGroundProps, coast: buildCoastProps, grassland: buildGrasslandProps };
+
+function buildWater(gl, heightmap, region) {
+  if (region.id === 'coast') return buildSeaMesh(gl, heightmap);
+  if (region.id === 'grassland') return buildWaterMesh(gl, heightmap, { centerX: riverX, direction: riverDirection, half: 88 });
+  return buildWaterMesh(gl, heightmap);
+}
+
+/**
+ * Build `options.region` (canyon, coast or grassland) for a seed. `options.livery` paints every
+ * airframe one scheme (the flat shape check).
+ */
 export function buildWorld(gl, seed, options = {}) {
-  const heightmap = createHeightmap(seed, 'mesa');
+  const region = activateRegion(options.region || 'canyon');
+  const heightmap = regionHeightmap(seed, region.id);
   const runways = buildRunwayMeshes(gl);
-  const spires = buildSpireMesh(gl, heightmap, seed);
-  const props = buildGroundProps(gl, heightmap, seed);
+  const spires = heightmap.shape.spires ? buildSpireMesh(gl, heightmap, seed) : { mesh: null, spires: [] };
+  const props = PROP_BUILDERS[region.id](gl, heightmap, seed);
   const dropZones = new Map();
   const world = {
     seed,
+    region,
     heightmap,
     terrain: buildTerrainMesh(gl, heightmap),
     skirt: buildSkirtMesh(gl, heightmap),
-    water: buildWaterMesh(gl, heightmap),
+    water: buildWater(gl, heightmap, region),
+    waves: region.id === 'coast' ? 1 : 0,
     runway: runways.surface,
     runwayLights: runways.lights,
     papi: buildPapiMesh(gl),
@@ -58,6 +79,17 @@ export function buildWorld(gl, seed, options = {}) {
         return dropZones.get(id);
       },
       fire: buildFireMeshes(gl),
+      dinghy: buildDinghyMesh(gl),
+      dye: buildDyeMesh(gl),
+      raft: buildRaftMesh(gl),
+      rowFlag: buildRowFlagMesh(gl),
+      spray: buildSprayMesh(gl),
+      /** The guide stripe of a spray row, built once and kept. */
+      rowStripe(x0, x1, z) {
+        const key = `row:${Math.round(x0)}:${Math.round(z)}`;
+        if (!dropZones.has(key)) dropZones.set(key, buildRowStripeMesh(gl, heightmap, x0, x1, z));
+        return dropZones.get(key);
+      },
       mailBag: buildMailBagMesh(gl),
       /** A mail drop marker at (x, z), built once and kept. */
       mailMarker(x, z) {

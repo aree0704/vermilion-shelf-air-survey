@@ -19,7 +19,7 @@ export function drawLandingDiagram(ctx, record, track, x, y, w, h) {
   roundRect(ctx, x, y, w, h, 6);
   ctx.fillStyle = 'rgba(120, 90, 50, 0.55)';
   ctx.fill();
-  ctx.fillStyle = field.surface === 'gravel' ? '#8f7a62' : '#3a3a3e';
+  ctx.fillStyle = { gravel: '#8f7a62', grass: '#5a8a3e' }[field.surface] || '#3a3a3e';
   ctx.fillRect(toX(-field.length / 2), toY(-field.width / 2), field.length * sx, field.width * acrossScale);
   ctx.fillStyle = 'rgba(90, 220, 120, 0.28)';
   ctx.fillRect(toX(-field.length / 2 + 60), toY(-field.width / 2), 260 * sx, field.width * acrossScale);

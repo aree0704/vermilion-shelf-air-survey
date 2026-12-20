@@ -25,9 +25,9 @@ export function worldDraws(world, atmosphere, eye, target, camera, aspect, build
     { mesh: world.runway },
     { mesh: world.runwayLights, emissive: 0.85 },
     { mesh: world.buildings },
-    { mesh: world.spires },
+    ...(world.spires ? [{ mesh: world.spires }] : []),
     ...windsockDraws(world.windsock, atmosphere.wind),
-    { mesh: world.water, water: true, specular: 0.9, tint: world.waterColor },
+    { mesh: world.water, water: true, waves: world.waves, specular: 0.9, tint: world.waterColor },
   ];
 }
 

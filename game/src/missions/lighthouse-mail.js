@@ -1,20 +1,15 @@
-// Mission 11, CANYON MAIL: four survey camps down the gorge are waiting for their mail. Fly the
-// gorge north from its mouth and throw a canvas bag (SPACE) onto each camp's white-cross marker. No
-// parachutes: release under 150 ft or the bag bursts, and lead the marker by the throw.
-import { canyonCenterX, canyonDirection } from '../world/canyon-path.js';
+// LIGHTHOUSE MAIL (Saltwind Coast): the dawn post round of the coast. Throw a canvas bag (SPACE)
+// onto the white cross at each stop: the dune cottages, the harbour quay between the roofs, the
+// cliff-top farm at Cape Wren and the lighthouse itself on the headland. No parachutes: release
+// under 150 ft or the bag bursts, and lead the marker by the throw. Sea wind drifts nothing, but
+// the cliffs and the lighthouse tower stand in the way of a low run.
+import { MAIL_STOPS, coastX } from '../world/coast-shape.js';
 import { MAIL_RADIUS } from '../world/mail-marker.js';
 import { releaseLoad, stepLoad, predictImpact, groundDistance } from './ballistic-drop.js';
 import { mat4Translation } from '../core/math3d.js';
 import { playCue } from '../audio/warning-sounds.js';
 import { UNITS } from '../core/config.js';
 
-// Camps on the flat terrace steps of the rims (offsets from the gorge centre line, in metres).
-const MARKERS = [
-  { name: 'NORTH WALL', z: 2800, side: -725 },
-  { name: 'FERN LEDGE', z: 1200, side: -800 },
-  { name: 'RED STEPS', z: -200, side: 750 },
-  { name: 'SOUTH BEND', z: -1800, side: -800 },
-];
 const MAX_THROW_HEIGHT = 46;
 const BAG_DRAG = 0.06;
 
@@ -25,33 +20,30 @@ function bagPoints(distance) {
   return 0;
 }
 
-export const canyonMail = {
-  id: 'canyon-mail',
-  name: 'CANYON MAIL',
-  place: 'VERMILION GORGE CAMPS',
+export const lighthouseMail = {
+  id: 'lighthouse-mail',
+  name: 'LIGHTHOUSE MAIL',
+  region: 'coast',
+  place: 'SALTWIND COAST',
   atmosphere: 'dawn',
   goal: 'LOW MAIL DROPS',
   short: 'MAIL',
-  objective: 'Throw 4 mail bags onto the camp markers',
+  objective: 'Throw 4 mail bags: dunes, quay, farm, lighthouse',
   targetLabel: 'MARKER',
   briefing: [
-    'Four gorge camps, four mail bags, no parachutes.',
+    'The dawn post round: dunes, quay, cape farm, lighthouse.',
     'Come in low (under 150 ft) and slow, lead the white',
     'cross and press SPACE. Bull 100, inner 60, outer 30.',
-    'Three bags on their markers to complete the run.',
+    'Mind the roofs, the cliffs and the lighthouse tower.',
   ],
   start(world) {
-    const z = 3700;
-    const x = canyonCenterX(z);
-    const [dx, dz] = canyonDirection(z);
-    // Over the gorge mouth, above the rim line (the camps sit on the rim terraces, 430-500 m).
-    return { x, y: Math.max(world.heightmap.surfaceAt(x, z) + 200, 560), z, heading: Math.atan2(dx, -dz), speed: 46, gearDown: false, throttle: 0.6, fuel: 120, cargo: 4 };
+    // Out over the sea north of the dunes, flying south along the beach.
+    const z = -2000;
+    const x = coastX(z) - 200;
+    return { x, y: world.heightmap.surfaceAt(x, z) + 160, z, heading: Math.PI - 0.25, speed: 46, gearDown: false, throttle: 0.6, fuel: 120, cargo: 4 };
   },
   setup(world) {
-    const markers = MARKERS.map((m, index) => {
-      const x = canyonCenterX(m.z) + m.side;
-      return { ...m, index, x, y: world.heightmap.heightAt(x, m.z), delivered: false, points: 0, distance: null };
-    });
+    const markers = MAIL_STOPS.map((m, index) => ({ ...m, index, y: world.heightmap.heightAt(m.x, m.z), delivered: false, points: 0, distance: null }));
     return { markers, bags: [], thrown: 0, points: 0, tick: 0, impact: null };
   },
   drop(state, ctx) {
@@ -91,14 +83,14 @@ export const canyonMail = {
     }
     const delivered = state.markers.filter((m) => m.delivered).length;
     const inFlight = state.bags.some((bag) => !bag.landed);
-    if (delivered === 4) ctx.finish('success', 'ALL FOUR CAMPS HAVE THEIR MAIL');
+    if (delivered === 4) ctx.finish('success', 'THE WHOLE COAST HAS ITS MAIL');
     else if (plane.cargo <= 0 && !inFlight) {
-      if (delivered >= 3) ctx.finish('success', `${delivered} OF 4 CAMPS SERVED`);
+      if (delivered >= 3) ctx.finish('success', `${delivered} OF 4 STOPS SERVED`);
       else ctx.finish('failed', `ONLY ${delivered} OF 4 BAGS ON TARGET: 3 NEEDED`);
     }
-    // At the time limit three camps served is still a pass (the rule is 3 of 4).
+    // At the time limit three stops served is still a pass (the rule is 3 of 4).
     if (ctx.elapsed > 480) {
-      if (delivered >= 3) ctx.finish('success', `TIME UP · ${delivered} OF 4 CAMPS SERVED`);
+      if (delivered >= 3) ctx.finish('success', `TIME UP · ${delivered} OF 4 STOPS SERVED`);
       else ctx.finish('failed', `OUT OF TIME · ${delivered} OF 4 BAGS ON TARGET`);
     }
   },
@@ -119,7 +111,7 @@ export const canyonMail = {
       }
     }
     return {
-      counter: `CAMP ${Math.min(4, delivered + 1)} / 4`,
+      counter: `STOP ${Math.min(4, delivered + 1)} / 4`,
       objectiveLine: line,
       target: next ? [next.x, next.y + 18, next.z] : null,
       callouts,

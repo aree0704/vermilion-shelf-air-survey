@@ -10,6 +10,8 @@ const WATER_COLORS = {
   mesa: [0.16, 0.56, 0.58],
   fjord: [0.16, 0.3, 0.38],
   cinder: [0.12, 0.42, 0.45],
+  coast: [0.1, 0.46, 0.62],
+  grass: [0.2, 0.46, 0.5],
 };
 const FOAM_DEPTH = 1.8;
 
@@ -17,16 +19,19 @@ export function waterColor(look) {
   return WATER_COLORS[look] || WATER_COLORS.mesa;
 }
 
-export function buildWaterMesh(gl, heightmap) {
+/** The canyon river's path; the plains river passes its own (same shape: centre x and direction). */
+export const CANYON_RIVER = { centerX: canyonCenterX, direction: canyonDirection, half: 176 };
+
+export function buildWaterMesh(gl, heightmap, path = CANYON_RIVER) {
   const data = createMeshData();
   const y = heightmap.waterLevel;
   const half = TERRAIN_SIZE / 2;
   const step = 16;
   const across = [];
-  for (let a = -176; a <= 176; a += 8) across.push(a);
+  for (let a = -path.half; a <= path.half; a += 8) across.push(a);
   const row = (z) => {
-    const cx = canyonCenterX(z);
-    const [fx, fz] = canyonDirection(z);
+    const cx = path.centerX(z);
+    const [fx, fz] = path.direction(z);
     return across.map((a) => {
       const x = cx + a;
       const depth = y - heightmap.heightAt(x, z);

@@ -1,6 +1,7 @@
-// Mission 12, LEAD AND WING: the company's Condor twin is flying a photo lap of the shelf and
-// needs a wingman in the frame. Hold the slot (behind the lead, a little to the side, level with
-// it) for 150 seconds of the lap. Power and bank discipline decide it: overshoot and you lose it.
+// LEAD AND WING (Saltwind Coast): the company's Condor twin is flying a photo lap of the coast
+// (over the harbour, out to sea, round the lighthouse and back over the headland) and needs a
+// wingman in the frame. Hold the slot (behind the lead, a little to the side, level with it) for
+// 150 seconds of the lap. Power and bank discipline decide it: overshoot and you lose it.
 import { createAircraft } from '../flight/aircraft-state.js';
 import { stepFlight } from '../flight/flight-model.js';
 import { cruiseControls } from '../flight/autopilot.js';
@@ -8,13 +9,13 @@ import { CONDOR } from '../flight/airframe-condor.js';
 import { dot, sub } from '../core/math3d.js';
 import { UNITS } from '../core/config.js';
 
-const ROUTE = [[2400, 1200], [2200, -2000], [-1200, -2400], [-1800, 1400]];
+const ROUTE = [[900, 2400], [-1900, 600], [-3500, -2400], [300, -2800]];
 const LEAD_SPEED = 46;
 const SLOT_NEEDED = 150;
 const SLOT = { near: 25, far: 120, height: 30 };
 
 function routeAltitude(heightmap, x, z) {
-  return Math.max(720, heightmap.surfaceAt(x, z) + 230);
+  return Math.max(330, heightmap.surfaceAt(x, z) + 230);
 }
 
 /** Where the wingman sits relative to the lead: behind (+), to the side, above, and distance. */
@@ -30,14 +31,15 @@ function inSlot(g) {
 export const formationFlight = {
   id: 'lead-and-wing',
   name: 'LEAD AND WING',
-  place: 'OVER THE SHELF',
-  atmosphere: 'afternoon',
+  region: 'coast',
+  place: 'HARBOUR AND HEADLAND',
+  atmosphere: 'seabreeze',
   goal: 'FORMATION FLYING',
   short: 'FORMATION',
   objective: 'Hold the slot on the lead for 150 s',
   targetLabel: 'LEAD',
   briefing: [
-    'The Condor is flying a photo lap and needs a wingman.',
+    'The Condor is flying a coast photo lap: hold its wing.',
     'Stay 80-400 ft behind it, a little to the side and',
     'level. Small throttle changes, gentle bank: chase too',
     'hard and you overshoot. 150 s in the slot to pass.',
