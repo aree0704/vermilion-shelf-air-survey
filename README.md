@@ -113,17 +113,32 @@ turbine slalom, 150 s on the wing, and type-rated on all three airframes.
   (gear collapsed at 900 fpm, wingtip strike, belly landing, ditched in the river or the sea, flew into terrain, hit a turbine blade)
   and advice for next time.
 
+## On screen
+
+- **Radio.** Each mission has a named speaker: June at the survey office, Chief Ramos of the fire
+  crew, Coxswain Brann of the lifeboat, Maeve the lighthouse keeper, Nell in the Port Aven tower,
+  Farmer Hollis, Tess at the wind farm and others. They call at the start, answer each piece of
+  good news, warn of low fuel, clear you to land with a wind check on short final, and give the
+  result. Each call is one line under the callout banner, clear of the instruments.
+- **Airframes.** Each type carries its crew behind see-through glass, its registration on the
+  right wing (VS-HRN, VS-KTR, VS-CDR), struts and braces, wheels, and self-lit navigation lights
+  (red left, green right, white tail, red beacon).
+- **Gates.** The next gate has a bright self-lit rim and a soft glow that breathes with it.
+- **Sky.** Cirrus streaks, a mid deck, low cumulus and banks of cloud on the horizon.
+- **Brush Fire.** Flame sheets in red, orange and yellow flicker against each other. Embers rise,
+  a tall dark smoke column leans with the wind, and the scorched ground stays after the fire is out.
+
 ## Source layout
 
 Everything is under `game/src/`, with one job per file:
 
 - `flight/` (aircraft state, flight model, stall, fuel, damage, ground contact, landing score, crash report, autopilot)
 - `missions/` (one file per mission plus the shared gate rules and the catalog)
-- `session/` (the sortie loop, status callouts, saved progress)
-- `world/` (heightmap, ground zones, strata colours, chunked terrain mesh, chunk culling, river, canyon path, airfields, runway mesh, PAPI, rings, drop zone, crates, beacons, spires, junipers, riverside trees, desert plants, boulders, strip props, prop scatter, buildings, atmospheres)
-- `aircraft/` (fuselage, wings, tail, propeller, landing gear, livery, shadow, one model file per airframe, assembler)
+- `session/` (the sortie loop, status callouts, radio script, feats, saved progress)
+- `world/` (heightmap, ground zones, strata colours, chunked terrain mesh, chunk culling, river, canyon path, airfields, runway mesh, PAPI, rings, drop zone, crates, beacons, spires, junipers, riverside trees, desert plants, boulders, strip props, prop scatter, buildings, atmospheres; the regions, the coast's shape, sea, harbour buildings, plants and props; the grassland's shape, field colours, farm buildings, meadow trees, turbines and props; the brush fire, rescue boat and dusting markers)
+- `aircraft/` (fuselage, wings, tail, propeller, landing gear, livery, shadow, crew, lettering and nav lights, one model file per airframe, assembler)
 - `render/` and `camera/` (GL setup, shaders, mesh builder, renderer, scene draws, chase and cockpit cameras)
-- `hud/` (readouts, attitude indicator, heading tape, systems panel, mission panel, callouts, minimap, target marker, dial gauges, cockpit panel, layout)
+- `hud/` (readouts, attitude indicator, heading tape, systems panel, mission panel, callouts, minimap, target marker, radio line, dial gauges, cockpit panel, layout)
 - `screens/` (title, mission board, pause, debrief)
 - `audio/` (context, engine, wind, warnings)
 - `input/` (keyboard and mouse)

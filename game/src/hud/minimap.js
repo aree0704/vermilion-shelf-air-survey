@@ -105,6 +105,14 @@ export function drawMinimap(ctx, image, plane, hud, rings, x, y, size) {
   ctx.fill();
   ctx.stroke();
   ctx.restore();
-  text(ctx, image.label || 'VERMILION GORGE', x, y + size + 20, 14, COLORS.dim);
+  // The region's name, shrunk if needed to stay clear of the north mark.
+  const label = image.label || 'VERMILION GORGE';
+  let labelSize = 14;
+  ctx.font = `bold ${labelSize}px sans-serif`;
+  while (labelSize > 10 && ctx.measureText(label).width > size - 30) {
+    labelSize -= 1;
+    ctx.font = `bold ${labelSize}px sans-serif`;
+  }
+  text(ctx, label, x, y + size + 20, labelSize, COLORS.dim);
   text(ctx, 'N↑', x + size, y + size + 20, 14, COLORS.accent, 'right');
 }

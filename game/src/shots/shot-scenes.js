@@ -132,10 +132,10 @@ export function stageShot(name, worldFor) {
       return s.state.fires.some((fire) => {
         if (!fire.burning) return false;
         const dx = fire.x - p[0], dz = fire.z - p[2], d = Math.hypot(dx, dz);
-        return d > 250 && d < 450 && (dx * f[0] + dz * f[2]) / d > 0.93;
+        return d > 200 && d < 320 && (dx * f[0] + dz * f[2]) / d > 0.93;
       });
     });
-    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 16, height: 4.6, side: 4, lookAhead: 30, lookUp: 4 } };
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 19, height: 5.2, side: 4, lookAhead: 30, lookUp: 6 } };
   }
   if (name === 'fleet') {
     // The three airframes parked in the sky side by side for the shape and livery check.
