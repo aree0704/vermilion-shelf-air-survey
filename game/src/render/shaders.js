@@ -18,6 +18,39 @@ void main() {
   gl_Position = uViewProj * world;
 }`;
 
+// Instanced props: one base mesh drawn many times. Per instance: position and scale (aInstA), and
+// yaw, colour tint, vertical stretch and spin rate (aInstB). Spin turns the mesh about its own z
+// axis first (turbine rotors), then the prop is scaled, turned to its yaw and moved into place.
+export const INSTANCED_VERTEX = `#version 300 es
+layout(location=0) in vec3 aPosition;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec3 aColor;
+layout(location=3) in vec4 aInstA;
+layout(location=4) in vec4 aInstB;
+uniform mat4 uViewProj;
+uniform float uTime;
+out vec3 vWorld;
+out vec3 vNormal;
+out vec3 vColor;
+void main() {
+  vec3 p = aPosition;
+  vec3 n = aNormal;
+  if (aInstB.w != 0.0) {
+    float a = uTime * aInstB.w + aInstA.x * 0.013;
+    float c = cos(a), s = sin(a);
+    p = vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
+    n = vec3(c * n.x - s * n.y, s * n.x + c * n.y, n.z);
+  }
+  p *= vec3(aInstA.w, aInstA.w * aInstB.z, aInstA.w);
+  float cy = cos(aInstB.x), sy = sin(aInstB.x);
+  p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
+  n = vec3(cy * n.x + sy * n.z, n.y, -sy * n.x + cy * n.z);
+  vWorld = p + aInstA.xyz;
+  vNormal = n;
+  vColor = aColor * aInstB.y;
+  gl_Position = uViewProj * vec4(vWorld, 1.0);
+}`;
+
 export const LIT_FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vWorld;

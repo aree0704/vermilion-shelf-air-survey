@@ -1,0 +1,8 @@
+{
+  "query": "?seed=7",
+  "steps": [
+    { "wait": 24, "probe": true },
+    { "keys": ["Enter"], "wait": 0.5 },
+    { "keys": ["Enter"], "wait": 30, "probe": true, "shot": "perf-rim-survey.jpg" }
+  ]
+}

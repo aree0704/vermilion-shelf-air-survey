@@ -5,7 +5,7 @@
 import { addTriangle, createMeshData, uploadMesh } from '../render/mesh-builder.js';
 import { CELL, TERRAIN_CELLS, TERRAIN_SIZE, rawHeight } from './terrain-heightmap.js';
 import { getStrataPalette, groundShade, packShade } from './terrain-strata.js';
-import { chunkVisible } from './chunk-culling.js';
+import { chunkVisible, chunkDistance } from './chunk-culling.js';
 
 const HALF = TERRAIN_SIZE / 2;
 export const CHUNK_CELLS = 32;
@@ -26,7 +26,8 @@ function faceColor(palette, a, b, c, water, seed) {
 
 /** One chunk's triangles at grid step `step` (1 = fine, 2 = coarse), skirt included. */
 function buildChunk(gl, heightmap, palette, ci, cj, step) {
-  const data = createMeshData();
+  const cells = CHUNK_CELLS / step;
+  const data = createMeshData(cells * cells * 2 + cells * 16);
   const { heights, n, waterLevel, seed } = heightmap;
   const point = (i, j) => [-HALF + i * CELL, heights[j * n + i], -HALF + j * CELL];
   const i0 = ci * CHUNK_CELLS, j0 = cj * CHUNK_CELLS;
@@ -57,6 +58,20 @@ function buildChunk(gl, heightmap, palette, ci, cj, step) {
   return uploadMesh(gl, data);
 }
 
+/** Lowest and highest ground in a chunk (skirt included), for the frustum test. */
+export function chunkHeightRange(heightmap, ci, cj) {
+  const { heights, n } = heightmap;
+  let min = Infinity, max = -Infinity;
+  for (let j = cj * CHUNK_CELLS; j <= (cj + 1) * CHUNK_CELLS; j += 1) {
+    for (let i = ci * CHUNK_CELLS; i <= (ci + 1) * CHUNK_CELLS; i += 1) {
+      const h = heights[j * n + i];
+      if (h < min) min = h;
+      if (h > max) max = h;
+    }
+  }
+  return [min - SKIRT_DEPTH, max];
+}
+
 function deleteMesh(gl, mesh) {
   gl.deleteBuffer(mesh.buffer);
   gl.deleteVertexArray(mesh.vao);
@@ -69,17 +84,27 @@ function deleteMesh(gl, mesh) {
 export function buildTerrainMesh(gl, heightmap) {
   const palette = getStrataPalette(heightmap.look);
   const coarse = [];
+  const bounds = [];
   for (let cj = 0; cj < CHUNKS; cj += 1) {
-    for (let ci = 0; ci < CHUNKS; ci += 1) coarse.push(buildChunk(gl, heightmap, palette, ci, cj, 2));
+    for (let ci = 0; ci < CHUNKS; ci += 1) {
+      coarse.push(buildChunk(gl, heightmap, palette, ci, cj, 2));
+      bounds.push(chunkHeightRange(heightmap, ci, cj));
+    }
   }
   const fine = new Map();
+  const stats = { builds: 0, buildMsMax: 0, buildMsTotal: 0 };
   let frame = 0;
 
   function fineChunk(ci, cj) {
     const key = cj * CHUNKS + ci;
     let entry = fine.get(key);
     if (!entry) {
+      const started = performance.now();
       entry = { mesh: buildChunk(gl, heightmap, palette, ci, cj, 1), used: frame };
+      const ms = performance.now() - started;
+      stats.builds += 1;
+      stats.buildMsMax = Math.max(stats.buildMsMax, ms);
+      stats.buildMsTotal += ms;
       fine.set(key, entry);
       if (fine.size > FINE_CACHE) {
         let oldest = null;
@@ -92,24 +117,42 @@ export function buildTerrainMesh(gl, heightmap) {
     return entry.mesh;
   }
 
+  /**
+   * Draw items for a frame: chunks in the view frustum, fine ones near the eye. Missing fine
+   * chunks are built nearest first, at most `view.buildBudget` per frame (default one), so flying
+   * never stalls on a burst of builds; until then the coarse chunk stands in.
+   */
   function draws(view) {
     frame += 1;
     const eye = view.eye;
     const items = [];
+    const wanted = [];
+    const low = eye[1] - heightmap.heightAt(eye[0], eye[2]) < 1500;
     for (let cj = 0; cj < CHUNKS; cj += 1) {
       for (let ci = 0; ci < CHUNKS; ci += 1) {
         const x0 = -HALF + ci * CHUNK_SIZE, z0 = -HALF + cj * CHUNK_SIZE;
-        if (!chunkVisible(view, x0, z0, CHUNK_SIZE)) continue;
-        const dx = Math.max(x0 - eye[0], 0, eye[0] - (x0 + CHUNK_SIZE));
-        const dz = Math.max(z0 - eye[2], 0, eye[2] - (z0 + CHUNK_SIZE));
-        const near = Math.hypot(dx, dz) < FINE_RADIUS && eye[1] - heightmap.heightAt(eye[0], eye[2]) < 1500;
-        items.push({ mesh: near ? fineChunk(ci, cj) : coarse[cj * CHUNKS + ci], strata: palette });
+        const key = cj * CHUNKS + ci;
+        const [minY, maxY] = bounds[key];
+        if (!chunkVisible(view, x0, z0, CHUNK_SIZE, undefined, minY, maxY)) continue;
+        const distance = chunkDistance(view, x0, z0, CHUNK_SIZE);
+        const near = low && distance < FINE_RADIUS;
+        const entry = near ? fine.get(key) : null;
+        if (entry) entry.used = frame;
+        else if (near) wanted.push({ ci, cj, distance });
+        items.push({ mesh: entry ? entry.mesh : coarse[key], strata: palette, key });
       }
+    }
+    wanted.sort((a, b) => a.distance - b.distance);
+    const budget = view.buildBudget === undefined ? 1 : view.buildBudget;
+    for (const want of wanted.slice(0, budget)) {
+      const mesh = fineChunk(want.ci, want.cj);
+      const item = items.find((it) => it.key === want.cj * CHUNKS + want.ci);
+      if (item) item.mesh = mesh;
     }
     return items;
   }
 
-  return { draws, coarse, fine, palette };
+  return { draws, coarse, fine, palette, stats, bounds };
 }
 
 /** A coarse ring of terrain from the map edge out to 40 km; cells under the map sink out of sight. */

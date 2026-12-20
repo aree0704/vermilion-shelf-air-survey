@@ -3,7 +3,12 @@
 // the propeller, is made with these few primitives.
 import { cross, mat4Multiply, normalize, sub, transformPoint } from '../core/math3d.js';
 
-export function createMeshData() {
+/**
+ * Mesh data to fill. With `triangles` given, the vertices go straight into a typed array of that
+ * size (terrain chunks built while flying, without growing a large array and leaving garbage).
+ */
+export function createMeshData(triangles) {
+  if (triangles) return { values: new Float32Array(triangles * 27), count: 0, transform: null, fixed: true };
   return { values: [], count: 0, transform: null };
 }
 
@@ -11,25 +16,32 @@ function place(data, p) {
   return data.transform ? transformPoint(data.transform, p) : p;
 }
 
+function writeVertex(data, p, n, c) {
+  const v = data.values;
+  if (data.fixed) {
+    let o = data.count * 9;
+    v[o++] = p[0]; v[o++] = p[1]; v[o++] = p[2];
+    v[o++] = n[0]; v[o++] = n[1]; v[o++] = n[2];
+    v[o++] = c[0]; v[o++] = c[1]; v[o] = c[2];
+  } else v.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2]);
+  data.count += 1;
+}
+
 /** One triangle, counter-clockwise seen from outside, with a face normal and one colour. */
 export function addTriangle(data, a, b, c, color) {
   const pa = place(data, a), pb = place(data, b), pc = place(data, c);
   const n = normalize(cross(sub(pb, pa), sub(pc, pa)));
-  const v = data.values;
-  v.push(pa[0], pa[1], pa[2], n[0], n[1], n[2], color[0], color[1], color[2]);
-  v.push(pb[0], pb[1], pb[2], n[0], n[1], n[2], color[0], color[1], color[2]);
-  v.push(pc[0], pc[1], pc[2], n[0], n[1], n[2], color[0], color[1], color[2]);
-  data.count += 3;
+  writeVertex(data, pa, n, color);
+  writeVertex(data, pb, n, color);
+  writeVertex(data, pc, n, color);
 }
 
 /** Triangle with a per-vertex colour (used by terrain to blend strata). */
 export function addTriangleColors(data, a, b, c, ca, cb, cc) {
   const n = normalize(cross(sub(b, a), sub(c, a)));
-  const v = data.values;
-  v.push(a[0], a[1], a[2], n[0], n[1], n[2], ca[0], ca[1], ca[2]);
-  v.push(b[0], b[1], b[2], n[0], n[1], n[2], cb[0], cb[1], cb[2]);
-  v.push(c[0], c[1], c[2], n[0], n[1], n[2], cc[0], cc[1], cc[2]);
-  data.count += 3;
+  writeVertex(data, a, n, ca);
+  writeVertex(data, b, n, cb);
+  writeVertex(data, c, n, cc);
 }
 
 export function addQuad(data, a, b, c, d, color) {
@@ -137,7 +149,7 @@ export function uploadMesh(gl, data) {
   gl.bindVertexArray(vao);
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.values), gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, data.fixed ? data.values.subarray(0, data.count * 9) : new Float32Array(data.values), gl.STATIC_DRAW);
   const stride = 9 * 4;
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);

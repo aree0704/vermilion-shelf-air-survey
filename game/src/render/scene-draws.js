@@ -5,6 +5,8 @@ import { shadowDraw } from '../aircraft/aircraft-shadow.js';
 import { papiDraws } from '../world/papi-lights.js';
 import { windsockDraws } from '../world/airfield-buildings.js';
 import { AIRFIELDS } from '../world/airfields.js';
+import { frustumPlanes } from './frustum.js';
+import { viewProjection } from './renderer.js';
 
 /** Level unit direction the camera looks along (null when there is no target). */
 function viewForward(eye, target) {
@@ -14,8 +16,8 @@ function viewForward(eye, target) {
   return len > 0.01 ? [dx / len, dz / len] : null;
 }
 
-export function worldDraws(world, atmosphere, eye, target) {
-  const view = { eye, forward: viewForward(eye, target) };
+export function worldDraws(world, atmosphere, eye, target, camera, aspect, buildBudget) {
+  const view = { eye, forward: viewForward(eye, target), planes: camera && aspect ? frustumPlanes(viewProjection(camera, aspect)) : null, buildBudget };
   return [
     ...world.terrain.draws(view),
     ...world.props.draws(view),
@@ -31,7 +33,7 @@ export function worldDraws(world, atmosphere, eye, target) {
 
 /** Draws for a frame. `options`: { cockpit, time, eye, mission draws, hidePlane }. */
 export function frameDraws(world, atmosphere, plane, options) {
-  const draws = worldDraws(world, atmosphere, options.eye, options.target);
+  const draws = worldDraws(world, atmosphere, options.eye, options.target, options.camera, options.aspect, options.buildBudget);
   for (const field of AIRFIELDS) {
     const d = Math.hypot(field.x - options.eye[0], field.z - options.eye[2]);
     if (d < 6000) draws.push(...papiDraws(world.papi, field, options.eye));

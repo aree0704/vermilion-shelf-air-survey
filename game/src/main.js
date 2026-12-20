@@ -34,6 +34,9 @@ import { createEngineSound, updateEngineSound } from './audio/engine-sound.js';
 import { createWindSound, updateWindSound } from './audio/wind-sound.js';
 import { createWarningSounds, updateStallHorn } from './audio/warning-sounds.js';
 import { stageShot } from './shots/shot-scenes.js';
+import { createFrameStats, recordFrame, summarizeFrames } from './core/frame-stats.js';
+
+const frameStats = createFrameStats();
 
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
@@ -205,7 +208,7 @@ function render(frameSeconds) {
   const extra = flying ? mission.draws(game.session.state, world.assets, game.session.elapsed, camera.eye) : [];
   // Other aircraft in the scene: a mission's lead plane, or the parked fleet of the shape check.
   const others = flying ? [...game.others, ...(game.session.state.others || [])] : [];
-  const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, target: camera.target, extra, others, time: game.time });
+  const draws = frameDraws(world, atmosphere, plane, { cockpit, eye: camera.eye, target: camera.target, camera, aspect: width / height, buildBudget: shot ? Infinity : 1, extra, others, time: game.time });
   const viewProj = renderer.render(draws, camera, atmosphere, width, height, flying ? game.session.elapsed : game.time);
 
   const t = hudTransform();
@@ -271,6 +274,8 @@ window.__probe = () => {
     outcome: s && s.outcome ? { result: s.outcome.result, reason: s.outcome.reason, points: s.outcome.points } : null,
     messages: s ? s.messages.map((m) => m.text) : [],
     finite: p ? p.position.every(Number.isFinite) && Number.isFinite(p.airspeed) : true,
+    frame: summarizeFrames(frameStats),
+    chunks: { builds: world.terrain.stats.builds, buildMsMax: Math.round(world.terrain.stats.buildMsMax), buildMsTotal: Math.round(world.terrain.stats.buildMsTotal) },
   };
 };
 
@@ -306,9 +311,11 @@ if (shot) {
   let last = performance.now();
   let accumulator = 0;
   const frame = (now) => {
-    const frameSeconds = Math.min(0.1, (now - last) / 1000);
+    const interval = now - last;
+    const frameSeconds = Math.min(0.1, interval / 1000);
     accumulator += frameSeconds;
     last = now;
+    const workStart = performance.now();
     handleKeys();
     while (accumulator >= STEP) {
       stepGame(STEP);
@@ -316,6 +323,7 @@ if (shot) {
     }
     render(frameSeconds);
     updateSound();
+    recordFrame(frameStats, interval, performance.now() - workStart, renderer.stats);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
