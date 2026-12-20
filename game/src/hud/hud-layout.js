@@ -12,6 +12,7 @@ import { drawMinimap } from './minimap.js';
 import { drawTargetMarker } from './target-marker.js';
 import { drawCockpitPanel } from './cockpit-panel.js';
 import { drawGlideslopeIndicator } from './glideslope-indicator.js';
+import { drawRadioLine, radioOnAir, RADIO_HEIGHT } from './radio-line.js';
 import { noseHeading } from '../flight/aircraft-state.js';
 import { COLORS, text, FONT_VALUE, panel, outlinedText } from './hud-style.js';
 
@@ -35,7 +36,8 @@ export function drawFlightHud(ctx, view) {
   const W = DESIGN_WIDTH, H = DESIGN_HEIGHT;
   if (view.cockpit) {
     drawTargetMarker(ctx, view.project, hud.target, view.eye, W, H, view.session.mission.targetLabel || 'GATE',
-      [[16, 46, 340, 186], [W / 2 - 262, 44, 524, 56], [0, H * 0.6, W, H * 0.4]]);
+      [[16, 46, 340, 186], [W / 2 - 262, 44, 524, 56], [0, H * 0.6, W, H * 0.4], [W / 2 - 300, 166, 600, RADIO_HEIGHT]]);
+    drawRadioLine(ctx, view.session.radio, view.session.elapsed, W / 2, 166, 600);
     drawCockpitPanel(ctx, plane, W, H, bearing, hud.approachField);
     // Glass readout strip so altitude, speed and heading read at a glance.
     const knots = Math.round(plane.airspeed * 1.94384);
@@ -70,8 +72,14 @@ export function drawFlightHud(ctx, view) {
     [W - 278, H - 282, 262, 236], [200, H - 44, W - 490, 36],
   ];
   if (view.callouts.length) blocked.push([W / 2 - 240, 124, 480, 54]);
+  // The radio line sits under the callout (or in its place), between the mission panel and the
+  // altitude readout.
+  const radioY = view.callouts.length ? 184 : 128;
+  const onAir = radioOnAir(view.session.radio, view.session.elapsed);
+  if (onAir) blocked.push([W / 2 - 275, radioY, 550, RADIO_HEIGHT]);
   drawTargetMarker(ctx, view.project, hud.target, view.eye, W, H, view.session.mission.targetLabel || 'GATE', blocked);
   drawCallouts(ctx, view.callouts, W / 2, 128);
+  drawRadioLine(ctx, view.session.radio, view.session.elapsed, W / 2, radioY, 550);
   drawTicker(ctx, view.session.messages, view.session.elapsed, W / 2, H - 52);
   drawCrashBanner(ctx, plane, W, H);
 }

@@ -11,8 +11,9 @@ import { buildCrashReport, systemCrash } from '../flight/crash-report.js';
 import { playCue } from '../audio/warning-sounds.js';
 import { UNITS } from '../core/config.js';
 import { getAtmosphere } from '../world/atmosphere.js';
-import { runwayLocal } from '../world/airfields.js';
+import { AIRFIELDS, runwayLocal, runwayThreshold } from '../world/airfields.js';
 import { HERON } from '../flight/airframe-heron.js';
+import { radioStart, radioProgress, radioLowFuel, radioResult, radioClearedToLand, radioWindCheck } from './radio-script.js';
 
 export function createFlightSession(mission, builtWorld, airframe) {
   // The sortie's world: the built shelf plus this mission's weather (wind and gusts).
@@ -32,7 +33,9 @@ export function createFlightSession(mission, builtWorld, airframe) {
     finishedAt: null,
     rollout: [],
     rolloutAt: 0,
+    radio: null,
   };
+  radioStart(session);
   return session;
 }
 
@@ -42,6 +45,8 @@ function message(session, text, tone) {
     last.time = session.elapsed;
     return;
   }
+  // Good news from the mission gets an answer on the radio from the mission's speaker.
+  if (tone === 'good' && !session.outcome) radioProgress(session);
   session.messages.push({ text, tone: tone || 'info', time: session.elapsed });
   if (session.messages.length > 6) session.messages.shift();
 }
@@ -59,6 +64,7 @@ function finish(session, result, reason, crash) {
     elapsed: session.elapsed,
   };
   session.finishedAt = session.elapsed;
+  radioResult(session, result === 'success');
   playCue(result === 'success' ? 'success' : crash ? 'crash' : 'miss');
 }
 
@@ -103,6 +109,31 @@ function contextFor(session, events, previous, dt) {
   };
 }
 
+/**
+ * Low with the gear down and within 1.5 km of a strip's threshold: the speaker clears the pilot to
+ * land, once per approach (it can come again after climbing away above 250 m).
+ */
+function checkFinalCall(session) {
+  const plane = session.plane;
+  if (plane.heightAboveGround > 250) session.finalCalled = 0;
+  if (session.finalCalled === 2 || plane.onGround || !plane.gearDown || plane.heightAboveGround > 160) return;
+  for (const field of AIRFIELDS) {
+    const [tx, tz] = runwayThreshold(field);
+    const d = Math.hypot(tx - plane.position[0], tz - plane.position[2]);
+    if (!session.finalCalled && d < 1500) {
+      session.finalCalled = 1;
+      radioClearedToLand(session, field);
+      return;
+    }
+    // Short final: a last wind check.
+    if (session.finalCalled === 1 && d < 400) {
+      session.finalCalled = 2;
+      radioWindCheck(session, session.world.atmosphere.wind);
+      return;
+    }
+  }
+}
+
 /** Advance the sortie one fixed step with stick `controls` ({ pitch, roll, yaw, brakes }). */
 export function stepSession(session, controls, dt) {
   const plane = session.plane;
@@ -127,7 +158,7 @@ export function stepSession(session, controls, dt) {
     events.push('engine-failure');
   }
   for (const event of events) {
-    if (event === 'low-fuel') { message(session, 'LOW FUEL', 'warn'); playCue('low-fuel'); }
+    if (event === 'low-fuel') { message(session, 'LOW FUEL', 'warn'); radioLowFuel(session); playCue('low-fuel'); }
     if (event === 'fuel-out') message(session, 'FUEL EXHAUSTED: ENGINE STOPPED', 'bad');
     if (event === 'engine-hot') message(session, 'ENGINE HOT: REDUCE POWER', 'warn');
     if (event === 'engine-failure') message(session, 'ENGINE FAILURE: GLIDE TO A LANDING', 'bad');
@@ -153,6 +184,7 @@ export function stepSession(session, controls, dt) {
     return events;
   }
   session.mission.update(session.state, contextFor(session, events, previous, dt));
+  checkFinalCall(session);
   if (!session.outcome && !plane.engineRunning && plane.onGround && plane.stopped) {
     finish(session, 'failed', plane.fuel <= 0 ? 'OUT OF FUEL ON THE GROUND' : 'ENGINE DEAD ON THE GROUND');
   }
