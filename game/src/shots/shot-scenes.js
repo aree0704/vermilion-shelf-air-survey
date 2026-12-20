@@ -15,7 +15,7 @@ import { createAircraft } from '../flight/aircraft-state.js';
 import { HERON } from '../flight/airframe-heron.js';
 import { KESTREL } from '../flight/airframe-kestrel.js';
 import { CONDOR } from '../flight/airframe-condor.js';
-import { rescuePilot, mailPilot, dusterPilot, slalomPilot } from './mission-pilots.js';
+import { rescuePilot, mailPilot, dusterPilot, slalomPilot, fireBomberPilot } from './mission-pilots.js';
 import { distanceToNextRing } from '../missions/ring-gates.js';
 
 // A pilot partway through the roster, for the board, HUD roster and debrief frames.
@@ -121,6 +121,21 @@ export function stageShot(name, worldFor) {
     const session = sortie(worldFor, 'turbine-slalom', KESTREL);
     flyPilot(session, slalomPilot, 60 * 200, (s) => s.state.next >= 3 && distanceToNextRing(s.state, s.plane.position) < 200);
     return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 18, height: 4.4, side: 4, lookAhead: 30, lookUp: 6 } };
+  }
+  if (name === 'fire') {
+    // BRUSH FIRE: one fire out, the bomber running in low on the next with a full tank, flames,
+    // embers and the leaning smoke column ahead.
+    const session = sortie(worldFor, 'brush-fire', HERON);
+    flyPilot(session, fireBomberPilot, 60 * 600, (s) => {
+      if (s.state.tank < 0.95 || s.state.fires.every((f) => f.burning)) return false;
+      const p = s.plane.position, f = s.plane.forward;
+      return s.state.fires.some((fire) => {
+        if (!fire.burning) return false;
+        const dx = fire.x - p[0], dz = fire.z - p[2], d = Math.hypot(dx, dz);
+        return d > 250 && d < 450 && (dx * f[0] + dz * f[2]) / d > 0.93;
+      });
+    });
+    return { screen: 'flight', session, cockpit: false, records: PILOT_RECORD, framing: { distance: 16, height: 4.6, side: 4, lookAhead: 30, lookUp: 4 } };
   }
   if (name === 'fleet') {
     // The three airframes parked in the sky side by side for the shape and livery check.

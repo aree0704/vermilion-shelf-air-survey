@@ -1,9 +1,10 @@
-// Mission 10, BRUSH FIRE: lightning has lit three brush fires on the terraces of the north gorge. The
+// Mission 4, BRUSH FIRE: lightning has lit three brush fires on the terraces of the north gorge. The
 // plane carries one tank of water: drop it low over a fire (SPACE), then refill by skimming the
 // river below 30 ft for three seconds. A full tank is heavy: climbs are slow, stalls come early.
 import { canyonCenterX, canyonDirection } from '../world/canyon-path.js';
 import { releaseLoad, stepLoad, predictImpact, groundDistance } from './ballistic-drop.js';
-import { mat4Translation, mat4Multiply, mat4Scale } from '../core/math3d.js';
+import { mat4Translation, mat4Multiply, mat4Scale, mat4RotationY } from '../core/math3d.js';
+import { getAtmosphere } from '../world/atmosphere.js';
 import { GEAR_HEIGHT } from '../aircraft/landing-gear.js';
 import { playCue } from '../audio/warning-sounds.js';
 import { UNITS } from '../core/config.js';
@@ -144,13 +145,30 @@ export const brushFire = {
   },
   draws(state, assets, time) {
     const draws = [];
+    const fx = assets.fire;
+    const wind = getAtmosphere(brushFire.atmosphere).wind;
+    const downwind = mat4RotationY(Math.atan2(-wind[2], wind[0]));
     for (const fire of state.fires) {
       const at = mat4Translation(fire.x, fire.y, fire.z);
+      // The scorched ground stays whether the fire burns or not.
+      draws.push({ mesh: fx.scorch, model: at });
       if (fire.burning) {
-        const flicker = 1 + Math.sin(time * 9 + fire.index) * 0.08;
-        draws.push({ mesh: assets.fire.flames, model: mat4Multiply(at, mat4Scale(1, flicker, 1)), emissive: 0.85 });
-        draws.push({ mesh: assets.fire.smoke, model: at, transparent: true, alpha: 0.55 });
-      } else draws.push({ mesh: assets.fire.steam, model: at, transparent: true, alpha: 0.4 });
+        // Each flame layer breathes at its own beat, so the colours flicker against each other.
+        fx.flames.forEach((layer, k) => {
+          const beat = time * layer.beat + fire.index * 1.7 + k;
+          const tall = 1 + Math.sin(beat) * 0.12 + Math.sin(beat * 2.3) * 0.06;
+          const sway = mat4RotationY(Math.sin(beat * 0.37) * 0.12);
+          draws.push({ mesh: layer.mesh, model: mat4Multiply(at, mat4Multiply(sway, mat4Scale(1, tall, 1))), emissive: 1 });
+        });
+        // Embers rising through the column and starting again, drifting downwind as they climb.
+        const turned = mat4Multiply(at, downwind);
+        for (const phase of [0, 0.5]) {
+          const rise = ((time * 0.11 + phase + fire.index * 0.3) % 1) * 70;
+          draws.push({ mesh: fx.embers, model: mat4Multiply(turned, mat4Translation(rise * 0.5, rise, 0)), emissive: 1 });
+        }
+        draws.push({ mesh: fx.smokeCore, model: turned, transparent: true, alpha: 0.72 });
+        draws.push({ mesh: fx.smokeVeil, model: turned, transparent: true, alpha: 0.32 });
+      } else draws.push({ mesh: fx.steam, model: at, transparent: true, alpha: 0.4 });
     }
     for (const load of state.loads) {
       if (load.landed) continue;
